@@ -1692,6 +1692,18 @@ const I18N_EN = {
 "para subir fotos y documentos. La oficina los recibe en el expediente del cliente.": "to upload photos and documents. The office receives them in the customer file.",
 "por enviar": "not sent",
 "por enviar a la oficina": "not yet sent to office",
+"☁️ Guardado · pendiente de revisión": "☁️ Saved · pending office review",
+"🆕 sin revisar": "🆕 not reviewed",
+"☁️ guardado": "☁️ saved",
+"☁️ Mi carpeta en SharePoint (automático)": "☁️ My SharePoint folder (automatic)",
+"Todo lo que registra se guarda solo en su carpeta del SharePoint de DCA. La oficina lo ve en el CRM y le devuelve sus asignaciones por el mismo camino.": "Everything you enter is saved automatically in your folder in DCA’s SharePoint. The office sees it in the CRM and sends your assignments back the same way.",
+"Pendientes de revisión en la oficina": "Pending office review",
+"Lo que la oficina le asigne aparecerá aquí solo.": "Leads assigned by the office will show up here automatically.",
+"y se guarda en el SharePoint de DCA.": "and is saved in DCA’s SharePoint.",
+"Si no hay señal, lo que registre queda en el teléfono y se envía solo al volver el internet. Revise aquí que diga": "With no signal, your entries stay on the phone and are sent automatically when the internet returns. Check here that it says",
+"☁️ Todo en SharePoint": "☁️ All saved in SharePoint",
+"Cerrar sesión": "Sign out",
+"Salir": "Sign out",
 "programada para el": "scheduled for",
 "saldo {0}": "balance {0}",
 "se crea una subcarpeta por vendedor (según Configuración → Vendedores) con la app y sus asignaciones.": "one subfolder is created per sales rep (from Settings → Sales reps) with the app and their assignments.",
@@ -2398,9 +2410,9 @@ VIEWS.pipeline = () => {
     <span class="muted" style="font-size:12.5px">Abiertos: <b>${open.length}</b> · ${money(val)} · Ponderado <b>${money(wv)}</b></span>
     <div class="seg"><button class="${f.mode === 'kanban' ? 'on' : ''}" data-act="pipeMode" data-v="kanban">Tablero</button><button class="${f.mode === 'list' ? 'on' : ''}" data-act="pipeMode" data-v="list">Lista</button></div>
   </div>`;
-  if (!db.leads.length) return bar + `<div class="card empty-state"><div style="font-size:40px">📋</div><h3>Todavía no tiene prospectos</h3><p class="muted">Registre su primer prospecto con el botón <b>＋ Prospecto</b>. Si la oficina ya le asignó prospectos, conecte su carpeta en <a href="#sync">Sincronización</a>.</p><button class="btn pri" data-act="newLead">＋ Nuevo prospecto</button></div>`;
+  if (!db.leads.length) return bar + `<div class="card empty-state"><div style="font-size:40px">📋</div><h3>Todavía no tiene prospectos</h3><p class="muted">Registre su primer prospecto con el botón <b>＋ Prospecto</b>. Lo que la oficina le asigne aparecerá aquí solo.</p><button class="btn pri" data-act="newLead">＋ Nuevo prospecto</button></div>`;
   if (f.mode === 'list') return bar + `<div class="tw">${table('vleads', [
-    {k: 'name', t: 'Cliente', sv: l => leadName(l), f: l => `<b>${esc(leadName(l))}</b><div class="muted" style="font-size:12px">${l.centralId ? esc(l.centralId) : '⏳ por enviar'}</div>`},
+    {k: 'name', t: 'Cliente', sv: l => leadName(l), f: l => `<b>${esc(leadName(l))}</b><div class="muted" style="font-size:12px">${l.centralId ? esc(l.centralId) : '🆕 sin revisar'}</div>`},
     {k: 'phone', t: 'Teléfono', f: l => esc(l.contact?.phone)}, {k: 'stage', t: 'Etapa', sv: l => S().stages.findIndex(s => s.id === l.stage), f: l => esc(stageOf(l.stage).name)},
     {k: 'payer', t: 'Tipo de venta', f: l => payBadge(l.payer)}, {k: 'jobType', t: 'Tipo de trabajo'},
     {k: 'value', t: 'Valor', n: 1, f: l => money(l.value)}, {k: 'prob', t: 'Prob.', n: 1, f: l => (l.prob || 0) + '%'},
@@ -2424,7 +2436,7 @@ function card(l) {
     ${l.lost ? '<span class="ribbon">PERDIDO</span>' : l.jobId ? '<span class="ribbon">TRABAJO ' + esc(l.jobId) + '</span>' : isWon(l) ? '<span class="ribbon">GANADO</span>' : ''}
     <div class="nm">${esc(leadName(l))}</div>
     <div class="sub">${esc([l.jobType, l.contact?.city].filter(Boolean).join(' · '))}</div>
-    <div class="tags">${payBadge(l.payer)}${(n => n ? `<span class="tag">📷 ${n}</span>` : '')(db.docs.filter(d => d.leadUid === l.uid && !d.deleted).length)}${l.seen ? '' : '<span class="tag" title="La oficina aún no lo recibe">⏳ por enviar</span>'}</div>
+    <div class="tags">${payBadge(l.payer)}${(n => n ? `<span class="tag">📷 ${n}</span>` : '')(db.docs.filter(d => d.leadUid === l.uid && !d.deleted).length)}${l.seen ? '' : '<span class="tag" title="Guardado en SharePoint · la oficina aún no lo revisa">🆕 sin revisar</span>'}</div>
     <div class="row"><span class="val">${l.value ? money(l.value) : ''}</span><span class="muted" style="font-size:12px">${l.prob || 0}%</span>${stars(l)}<span style="flex:1"></span>
       <span class="clock ${st}" title="${esc(tip)}" data-act="schedLead" data-id="${l.uid}">${st === 'overdue' ? '🔴' : st === 'today' ? '🟠' : st === 'planned' ? '🟢' : '🕓'}</span></div>
   </div>`;
@@ -2462,13 +2474,13 @@ function leadModal(u, preset = {}) {
   const stageBar = S().stages.map(s => `<button type="button" class="${l.stage === s.id ? 'on' : ''}" data-act="leadStage" data-id="${l.uid}" data-stage="${s.id}" ${isNew ? 'disabled' : ''}>${esc(s.name)}</button>`).join('');
   const acts = isNew ? [] : leadActs(l.uid);
   openModal(`
-  <div class="mh"><h2>${isNew ? 'Nuevo prospecto' : esc(leadName(l)) + (l.centralId ? ` <span class="muted" style="font-weight:400">${esc(l.centralId)}</span>` : '')}</h2>${!isNew && !l.seen ? '<span class="pill p-gray" title="Se envía solo a la oficina con su carpeta, o con “Descargar mi archivo”">⏳ por enviar a la oficina</span>' : ''}
+  <div class="mh"><h2>${isNew ? 'Nuevo prospecto' : esc(leadName(l)) + (l.centralId ? ` <span class="muted" style="font-weight:400">${esc(l.centralId)}</span>` : '')}</h2>${!isNew && !l.seen ? '<span class="pill p-gray" title="Ya está guardado en SharePoint. La oficina todavía no lo revisa en el CRM.">☁️ Guardado · pendiente de revisión</span>' : ''}
     ${l.lost ? '<span class="pill p-red">PERDIDO · ' + esc(l.lostReason || '') + '</span>' : l.jobId ? '<span class="pill p-green">TRABAJO ' + esc(l.jobId) + ' CREADO</span>' : !isNew && isWon(l) ? '<span class="pill p-green">GANADO · esperando a la oficina</span>' : ''}
     <button class="x" data-act="close">×</button></div>
   <div class="mb">
     <div class="statusbar">${stageBar}</div>
     <div class="split"><div>
-      ${!isNew && c.phone ? `<div class="smart"><button onclick="location.href='tel:${esc(c.phone)}'"><b>📞 Llamar</b><small>${esc(c.phone)}</small></button>
+      ${!isNew && (c.phone || c.email) ? `<div class="smart">${c.phone ? `<button onclick="location.href='tel:${esc(c.phone)}'"><b>📞 Llamar</b><small>${esc(c.phone)}</small></button>` : ''}${c.email ? `<button data-act="mailClient" data-to="${esc(c.email)}" data-name="${esc(c.name || '')}"><b>✉️ Correo</b><small>${esc(c.email)}</small></button>` : ''}
         <button data-act="schedLead" data-id="${l.uid}"><b>⏰ ${acts.length}</b><small>Actividades pendientes</small></button>
         ${c.address ? `<button onclick="window.open('https://maps.google.com/?q=${encodeURIComponent([c.address, c.city, c.state].filter(Boolean).join(', '))}')"><b>📍 Mapa</b><small>Ver dirección</small></button>` : ''}</div>` : ''}
       <form id="leadForm" class="form">
@@ -2580,7 +2592,7 @@ function vDocsSection(l) {
   return `<div class="sec" style="display:block">📁 Fotos y documentos (${docs.length})</div>${up}
     <div class="dgrid" style="margin-top:10px">${docs.map(d => `<div class="dcard"><div class="dthumb" data-act="vDocOpen" data-id="${d.uid}">${isImg(d) ? `<img data-vthumb="${d.uid}" alt="">` : `<span class="dico">${docIcon(d)}</span>`}</div>
       <div class="dmeta"><div class="dname" title="${esc(d.name)}">${esc(d.name)}</div><div class="muted">${catOf(d.cat)[1]} ${esc(catOf(d.cat)[2])}</div><div class="muted">${fdate(d.date)} · ${fsize(d.size)}</div>
-      ${d.note ? `<div class="dnote">${esc(d.note)}</div>` : ''}<div class="dact">${d.imported ? '<span class="pill p-green">✓ en oficina</span>' : '<span class="pill p-gray">⏳ por enviar</span>'}<span style="flex:1"></span>
+      ${d.note ? `<div class="dnote">${esc(d.note)}</div>` : ''}<div class="dact">${d.imported ? '<span class="pill p-green">✓ en oficina</span>' : '<span class="pill p-gray" title="Guardado en SharePoint · la oficina aún no lo revisa">☁️ guardado</span>'}<span style="flex:1"></span>
       ${d.imported ? '' : `<button class="btn sm ghost" data-act="vDocDel" data-id="${d.uid}" title="Eliminar">🗑</button>`}</div></div></div>`).join('')}</div>`;
 }
 async function vDocBlob(d) {
@@ -2799,18 +2811,18 @@ VIEWS.cumplimiento = () => {
 VIEWS.sync = () => {
   const pend = {l: db.leads.filter(l => !l.seen).length, a: db.activities.filter(a => !a.seen).length};
   return `<div class="grid2">
-  <div class="card"><h3>📂 Mi carpeta de OneDrive (automático)</h3>
-    <div class="help">La oficina le comparte una carpeta con su nombre. Conéctela una sola vez: la app guardará ahí cada cambio (<b>${OUT_FILE}</b>) y leerá lo que la oficina le asigna (<b>${IN_FILE}</b>).</div>
+  <div class="card"><h3>☁️ Mi carpeta en SharePoint (automático)</h3>
+    <div class="help">Todo lo que registra se guarda solo en su carpeta del SharePoint de DCA. La oficina lo ve en el CRM y le devuelve sus asignaciones por el mismo camino.</div>
     <table class="calc"><tr><td>Vendedor</td><td><b>${esc(ME() || '—')}</b></td></tr>
       <tr><td>Carpeta conectada</td><td>${dir ? '📂 ' + esc(dir.name) + (needPerm ? ' <span class="pill p-yellow">falta permiso</span>' : ' <span class="pill p-green">activa</span>') : '<span class="muted">Ninguna</span>'}</td></tr>
       <tr><td>Último guardado en la carpeta</td><td>${lastOut() ? fdt(lastOut()) : '—'}</td></tr>
       <tr><td>Última actualización de la oficina</td><td>${db.meta.lastIn ? fdt(db.meta.lastIn) : '—'}</td></tr>
-      <tr><td>Pendientes de que la oficina reciba</td><td>${pend.l} prospectos · ${pend.a} actividades</td></tr></table>
+      <tr><td>Pendientes de revisión en la oficina</td><td>${pend.l} prospectos · ${pend.a} actividades</td></tr></table>
     <div class="bar" style="margin-top:12px">${dirSupported() ? `<button class="btn ${dir ? '' : 'pri'}" data-act="pickFolder">📂 ${dir ? 'Cambiar carpeta' : 'Conectar mi carpeta'}</button>
       ${dir ? `${needPerm ? '<button class="btn pri" data-act="allow">Permitir</button>' : ''}<button class="btn" data-act="refresh">🔄 Traer lo nuevo de la oficina</button><button class="btn ghost" data-act="unlink">Desconectar</button>` : ''}` :
       (window.CLOUD ? '<button class="btn" data-act="refresh">🔄 Traer lo nuevo de la oficina</button><button class="btn ghost" data-act="logout">Cerrar sesión</button>' : '<span class="muted">Para la carpeta automática abra la app desde su computadora en Chrome o Edge. Mientras tanto use el envío manual.</span>')}</div>
-    ${window.CLOUD ? '<div class="help" style="margin-top:12px">Su información se guarda en el SharePoint de DCA, en su carpeta. Si no hay señal, queda en el teléfono y se envía sola al volver el internet.</div></div>' : `<div class="help" style="margin-top:12px"><b>Pasos la primera vez:</b> 1) Abra la carpeta compartida en OneDrive y presione <i>Agregar acceso directo a Mis archivos</i>. 2) Abra <b>App_Vendedor.html</b> desde esa carpeta en su computadora (doble clic, Chrome o Edge). 3) Presione <b>Conectar mi carpeta</b> y elija esa misma carpeta.</div></div>`}
-  <div class="card"><h3>✉️ Envío manual (sin OneDrive o desde el teléfono)</h3>
+    <div class="help" style="margin-top:12px">Si no hay señal, lo que registre queda en el teléfono y se envía solo al volver el internet. Revise aquí que diga <b>☁️ Todo en SharePoint</b>.</div></div>
+  <div class="card" style="display:none"><h3>✉️ Envío manual (sin OneDrive o desde el teléfono)</h3>
     <div class="help">Descargue su archivo y envíelo a la oficina por correo o WhatsApp. Cuando la oficina le mande sus asignaciones, cárguelas aquí.</div>
     <div class="bar"><button class="btn navy" data-act="exportMine">⬇ Descargar mi archivo para la oficina</button>
       <label class="btn">⬆ Cargar asignaciones de la oficina<input type="file" accept=".json" id="asgFile" style="display:none"></label></div>
@@ -2876,7 +2888,7 @@ function keepLead(au) {
 function act(name, el) {
   const id = el.dataset.id;
   const A = {
-    close: closeModal, logout: () => window.CLOUD && CLOUD.logout(), setup: setupModal, saveSetup, pickFolder, allow: allowFolder, unlink: unlinkFolder, exportMine,
+    close: closeModal, logout: () => window.CLOUD && CLOUD.logout(), mailClient: () => window.CLOUD && CLOUD.mail(el.dataset.to, el.dataset.name), setup: setupModal, saveSetup, pickFolder, allow: allowFolder, unlink: unlinkFolder, exportMine,
     refresh: () => refreshIn(true), vDocOpen: () => vDocOpen(id), vDocDel: () => vDocDel(id),
     newLead: () => leadModal(null), quickLead: () => { UI.presetStage = el.dataset.stage; leadModal(null, {stage: el.dataset.stage, prob: stageOf(el.dataset.stage).prob}); },
     pipeMode: () => { UI.pipe.mode = el.dataset.v; render(); }, payFilter: () => { UI.pipe.pay = el.dataset.v; render(); },
