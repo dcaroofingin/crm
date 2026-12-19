@@ -1704,6 +1704,13 @@ const I18N_EN = {
 "☁️ Todo en SharePoint": "☁️ All saved in SharePoint",
 "Cerrar sesión": "Sign out",
 "Salir": "Sign out",
+"Guardado · pendiente de revisión": "Saved · pending office review",
+"sin revisar": "not reviewed",
+"guardado": "saved",
+"Mi carpeta en SharePoint (automático)": "My SharePoint folder (automatic)",
+"Todo en SharePoint": "All saved in SharePoint",
+"Correo": "Email",
+"Traer lo nuevo de la oficina": "Get updates from the office",
 "programada para el": "scheduled for",
 "saldo {0}": "balance {0}",
 "se crea una subcarpeta por vendedor (según Configuración → Vendedores) con la app y sus asignaciones.": "one subfolder is created per sales rep (from Settings → Sales reps) with the app and their assignments.",
@@ -2810,7 +2817,8 @@ VIEWS.cumplimiento = () => {
 /* ======================= SINCRONIZACIÓN ======================= */
 VIEWS.sync = () => {
   const pend = {l: db.leads.filter(l => !l.seen).length, a: db.activities.filter(a => !a.seen).length};
-  return `<div class="grid2">
+  return `<div class="card notr" style="margin-bottom:14px"><h3>🌐 Idioma / Language</h3><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ${LANG === 'es' ? 'pri' : ''}" data-lang="es">Español</button><button class="btn ${LANG === 'en' ? 'pri' : ''}" data-lang="en">English</button></div></div>
+  <div class="grid2">
   <div class="card"><h3>☁️ Mi carpeta en SharePoint (automático)</h3>
     <div class="help">Todo lo que registra se guarda solo en su carpeta del SharePoint de DCA. La oficina lo ve en el CRM y le devuelve sus asignaciones por el mismo camino.</div>
     <table class="calc"><tr><td>Vendedor</td><td><b>${esc(ME() || '—')}</b></td></tr>
