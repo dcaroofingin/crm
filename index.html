@@ -285,10 +285,10 @@ label.btn.disabled{opacity:.5;pointer-events:none}
   .top .hm{display:none}.top .btn{padding:7px 10px}
   .bar>.muted{width:100%}
   .app{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto;min-height:100vh}
-  .side{flex-direction:row;align-items:center;overflow:visible}
+  .side{flex-direction:row;align-items:center;overflow:hidden;max-width:100vw}.side .langsw{display:none}
   .brand{padding:8px 12px;border:0;min-width:0}
   .brand b{font-size:14px}.brand span{display:none}.brand .me{margin:2px 0 0;font-size:12px}
-  .nav{display:flex;overflow-x:auto;padding:0;flex:1}
+  .nav{display:flex;overflow-x:auto;padding:0;flex:1;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
   .nav a{padding:12px 10px;border-left:0;border-bottom:3px solid transparent;white-space:nowrap}
   .nav a.on{border-bottom-color:var(--orange)}
   .nav .lbl{display:none}.nav a.on .lbl{display:inline}
