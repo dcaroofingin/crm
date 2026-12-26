@@ -99,8 +99,12 @@
     }
     if (item && item.eTag) etags.set(ekey(base, path), item.eTag);
   }
+  // Un archivo a la vez: dos guardados seguidos del mismo archivo esperan su turno (si no, el segundo usa una versión vieja y parece un conflicto)
+  const locks = new Map();
+  function withLock(k, fn) { const prev = locks.get(k) || Promise.resolve(); const p = prev.then(fn, fn); locks.set(k, p.catch(() => {})); return p; }
   async function countPending() { pending = (await OB.all()).length; refreshUi(); }
-  async function put(base, path, blob, cond) {
+  function put(base, path, blob, cond) { return withLock(ekey(base, path), () => put1(base, path, blob, cond)); }
+  async function put1(base, path, blob, cond) {
     try {
       if (!navigator.onLine) throw new TypeError('sin internet');
       await upload(base, path, blob, cond); await OB.del(base, path); lastErr = '';
@@ -115,7 +119,7 @@
     flushing = true;
     try {
       for (const it of await OB.all()) {
-        try { await upload(it.base, it.path, it.blob, it.cond); await OB.del(it.base, it.path); lastErr = ''; }
+        try { await withLock(ekey(it.base, it.path), async () => { const cur = await OB.get(it.base, it.path); if (!cur) return; await upload(cur.base, cur.path, cur.blob, cur.cond); if ((await OB.get(it.base, it.path) || {}).at === cur.at) await OB.del(it.base, it.path); }); lastErr = ''; }
         catch (e) { if (e instanceof Conflict) { showConflict(it.base, it.path); break; } lastErr = e.message || String(e); break; }
       }
     } finally { flushing = false; await countPending(); }
