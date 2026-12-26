@@ -378,6 +378,7 @@
     setInterval(flush, 60000);
   }
   function statusHtml() {
+    if (conflict && !document.getElementById('clConflict')) setTimeout(() => conflict && showConflict(conflict.base, conflict.path), 0); // si la pantalla se redibujó, vuelve a mostrar el aviso
     const who = account ? `<br>👤 ${H(account.username)} · <a data-act="logout" style="color:inherit;text-decoration:underline;cursor:pointer">Salir</a>` : '';
     if (conflict) return `<br>⚠️ Cambios en otro equipo: elija versión` + who;
     if (!navigator.onLine) return `<br>📴 Sin señal${pending ? ` · ${pending} por subir` : ''}` + who;
