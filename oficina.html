@@ -269,6 +269,11 @@ label.btn.disabled{opacity:.5;pointer-events:none}
 /* ---- facturas ---- */
 .invlines input{width:100%;padding:6px 8px;border:1px solid #D5D9E0;border-radius:6px;background:#fff}
 .invlines td:first-child{width:58%}
+.invlines textarea{width:100%;min-height:38px;padding:6px 8px;border:1px solid #D5D9E0;border-radius:6px;background:#fff;font:inherit;line-height:1.45;resize:vertical;overflow:hidden}
+.invpt{display:flex;gap:6px}.invpt span:first-child{min-width:22px;flex:none}.invsp{height:8px}
+.invterms{margin-top:22px;font-size:13px;line-height:1.5}
+.invsign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:60px;text-align:center;font-size:13px;break-inside:avoid;page-break-inside:avoid}
+.invsign .ln{border-top:1px solid #8A919C;margin-bottom:6px}.invsign small{display:block;color:#5B6472;font-size:11px;margin-top:2px}
 .invlines td:nth-child(2) input{width:90px;text-align:right}.invlines td:nth-child(3) input{width:130px;text-align:right}
 .invprevwrap{background:#E9ECF1}
 .invdoc{position:relative;background:#fff;color:#1F2733;max-width:816px;margin:0 auto;padding:44px 48px;box-shadow:0 2px 12px rgba(0,0,0,.12);font:13px/1.45 "Segoe UI",Arial,sans-serif;overflow:hidden}
@@ -450,6 +455,13 @@ const I18N_EN = {
 "☁️ Carpetas de vendedores en SharePoint": "☁️ Sales rep folders in SharePoint",
 "☁️ Todo en SharePoint": "☁️ All saved in SharePoint",
 "Salir": "Sign out",
+"Gasolina y diésel": "Gas and Diesel",
+"Gasolina y diésel ($)": "Gas and Diesel ($)",
+"o % del precio del trabajo": "or % of the job price",
+"Precio del trabajo: {0}": "Job price: {0}",
+"Mostrar líneas de firma (empresa y cliente)": "Show signature lines (company and customer)",
+"Firma por la empresa (nombre)": "Company signer (name)",
+"En la descripción, cada renglón sale como un punto aparte en la factura (Enter para un punto nuevo).": "In the description, each line shows as a separate point on the invoice (press Enter for a new point).",
 "Archivos": "Files",
 "Archivos en expedientes": "Files in customer files",
 "Arrastre aquí": "Drop here",
@@ -2246,7 +2258,7 @@ const CHECKLIST = [['agreement', 'Agreement firmado'], ['contrato', 'Contrato fi
 const COSTS = [['abc', 'ABC Supply', 'm'], ['rp', 'R.P Vender', 'm'], ['menards', 'Menards', 'm'], ['dc', 'DC Metal', 'm'], ['stein', 'Steinkamp', 'm'],
   ['hd', 'Home Depot', 'm'], ['lowes', "Lowe's", 'm'], ['laborRoof', 'Mano de obra techo', 'l'], ['laborGutter', 'Mano de obra canaletas', 'l'],
   ['laborSiding', 'Mano de obra siding', 'l'], ['permit', 'Permiso', 'e'], ['cleanup', 'Limpieza', 'e'], ['measure', 'Reporte de medidas', 'e'],
-  ['dumpCost', 'Contenedor (dump)', 'e'], ['misc', 'Varios', 'e'], ['gas', 'Gasolina', 'e'], ['itel', 'Reporte ITEL', 'e']];
+  ['dumpCost', 'Contenedor (dump)', 'e'], ['misc', 'Varios', 'e'], ['gas', 'Gasolina y diésel', 'e'], ['itel', 'Reporte ITEL', 'e']];
 const AV_COLORS = ['#2A78D6', '#E2711D', '#1BAF7A', '#6250D6', '#E87BA4', '#008300', '#C98500', '#E34948'];
 
 let db = null, fileHandle = null, backupDir = null, tabLocked = false, saveTimer = null, dirty = false, lastSaved = null, lastFileSave = null;
@@ -3282,9 +3294,10 @@ function paymentModal(id, jobId) {
   openModal(`<div class="mh"><h2>${id ? 'Editar pago' : 'Registrar pago'}</h2><button class="x" data-act="close">×</button></div>
   <div class="mb"><form id="payForm" class="form">
     <div class="fld full"><label>Trabajo *</label><select name="jobId"><option value=""></option>${db.jobs.map(j => `<option value="${j.id}" ${p.jobId === j.id ? 'selected' : ''}>${j.id} · ${esc(j.name)} · saldo ${money(jobCalc(j).balance)}</option>`).join('')}</select></div>
-    ${fld('Fecha *', 'date', p.date, 'date')}${fld('Monto ($) *', 'amount', p.amount, 'number')}${sel('Tipo de pago', 'type', S().payTypes, p.type)}${sel('Pagado por', 'payer', S().payers, p.payer)}
+    ${fld('Fecha *', 'date', p.date, 'date')}${fld('Monto ($) *', 'amount', p.amount, 'number')}<div class="fld"><label>o % del precio del trabajo</label><input id="payPct" type="number" step="any" min="0" placeholder="Ej. 70" oninput="payFromPct()"></div><div class="help" id="payInfo" style="grid-column:1/-1;margin:0"></div>${sel('Tipo de pago', 'type', S().payTypes, p.type)}${sel('Pagado por', 'payer', S().payers, p.payer)}
     ${sel('Método', 'method', S().payMethods, p.method)}${fld('# Cheque / referencia', 'ref', p.ref)}${area('Notas', 'notes', p.notes)}</form></div>
   <div class="mf"><button class="btn pri" data-act="savePayment" data-id="${id || ''}">Guardar</button><div class="sp"></div>${id ? `<button class="btn ghost" data-act="delPayment" data-id="${id}">🗑 Eliminar</button>` : ''}<button class="btn" data-act="close">Cancelar</button></div>`, 'sm');
+  setTimeout(payPctInit, 0);
 }
 
 /* ======================= DASHBOARDS ======================= */
@@ -4246,9 +4259,27 @@ async function importVendorDocs(vendorDirH, docs, rep) {
 }
 
 /* ======================= FACTURAS AL CLIENTE ======================= */
-const INV_DEFAULT = {prefix: 'INV-', next: 1001, dueDays: 30, taxRate: 0, lang: 'en', terms: 'Payment due upon completion of the work.',
+const fmtPhone = v => { const s = String(v || '').trim(); let d = s.replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : s; };
+document.addEventListener('focusout', e => { const t = e.target; if (t && t.tagName === 'INPUT' && (t.type === 'tel' || /phone|tel/i.test(t.name || ''))) { const f = fmtPhone(t.value); if (f !== t.value) t.value = f; } });
+function invPoints(t) {
+  t = String(t || '').trim(); if (!t || t.includes('\n')) return t;
+  if ((t.match(/(^|\s)\d{1,2}\.\s+(?=\S)/g) || []).length < 2) return t;
+  return t.replace(/\s+(?=\d{1,2}\.\s+[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ(])/g, '\n').replace(/\s+(?=(Client Name|Cliente|Address|Dirección)\s*:)/g, '\n').replace(/\s*\.?\s*(?=DCA warrants)/, '.\n\n');
+}
+function invDescHtml(t) {
+  return invPoints(t).split('\n').map(x => { x = x.trim(); if (!x) return '<div class="invsp"></div>'; const m = x.match(/^(\d{1,2}\.)\s*(.*)$/);
+    return m ? `<div class="invpt"><span>${m[1]}</span><span>${esc(m[2])}</span></div>` : `<div>${esc(x)}</div>`; }).join('');
+}
+const invGrow = el => { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 2) + 'px'; };
+function payJobPrice() { const f = $('#payForm'), j = f && jobOf(f.jobId.value); return j ? jobCalc(j).price : 0; }
+function payInfo() { const el = $('#payInfo'), pr = payJobPrice(); if (el) el.textContent = pr ? `Precio del trabajo: ${money(pr, 2)}` : ''; }
+function payFromPct() { const f = $('#payForm'), pc = num($('#payPct').value), pr = payJobPrice(); if (f && pr && pc) f.amount.value = r2(pr * pc / 100); payInfo(); }
+function payToPct() { const f = $('#payForm'), pr = payJobPrice(), a = num(f && f.amount.value); if (f) $('#payPct').value = pr && a ? Math.round(a / pr * 10000) / 100 : ''; payInfo(); }
+function payPctInit() { const f = $('#payForm'); if (!f) return; f.amount.addEventListener('input', payToPct); f.jobId.addEventListener('change', () => num($('#payPct').value) ? payFromPct() : payToPct()); payToPct(); }
+const INV_DEFAULT = {prefix: 'INV-', next: 1001, dueDays: 30, taxRate: 0, lang: 'en', terms: 'By signing this document, the customer agrees to the services and conditions outlined in this document.\n\n“If payment is made through the app, a 5% fee will be added to the final total.”', signer: 'Diego Coca',
   address: '', cityStateZip: '', phone: '', email: '', website: '', license: '', payTo: '', footer: 'Thank you for choosing us!'};
-const invCfg = () => { const s = S(); s.invoice = Object.assign({}, INV_DEFAULT, s.invoice || {}); return s.invoice; };
+const invCfg = () => { const s = S(); s.invoice = Object.assign({}, INV_DEFAULT, s.invoice || {}); if (s.invoice.terms === 'Payment due upon completion of the work.') s.invoice.terms = INV_DEFAULT.terms; return s.invoice; };
+const invFixTerms = inv => { if (inv && inv.status === 'Borrador' && inv.terms === 'Payment due upon completion of the work.') inv.terms = invCfg().terms; };
 const invList = () => (db.invoices = db.invoices || []);
 const invOf = id => invList().find(i => i.id === id);
 const invOfJob = jid => invList().filter(i => i.jobId === jid);
@@ -4257,12 +4288,12 @@ const INV_TXT = {
   en: {title: 'INVOICE', draft: 'DRAFT', void: 'VOID', no: 'Invoice #', date: 'Date', due: 'Due date', billTo: 'Bill to', site: 'Job site', job: 'Job',
     claim: 'Insurance claim', carrier: 'Carrier', claimNo: 'Claim #', policy: 'Policy #', dol: 'Date of loss', ded: 'Deductible (owner responsibility)',
     desc: 'Description', qty: 'Qty', unit: 'Unit price', amt: 'Amount', sub: 'Subtotal', tax: 'Sales tax', total: 'Total', paid: 'Payments received',
-    bal: 'Balance due', credit: 'Credit balance', notes: 'Notes', terms: 'Terms', payTo: 'Make checks payable to', lic: 'License #', voidR: 'Voided',
+    bal: 'Balance due', credit: 'Credit balance', notes: 'Notes', terms: 'Terms', payTo: 'Make checks payable to', lic: 'License #', voidR: 'Voided', customer: 'Customer',
     lines: {roof: 'Roofing', siding: 'Siding', gutter: 'Gutters', dump: 'Dumpster and debris removal'}, sq: 'squares'},
   es: {title: 'FACTURA', draft: 'BORRADOR', void: 'ANULADA', no: 'Factura #', date: 'Fecha', due: 'Vence', billTo: 'Facturar a', site: 'Dirección de la obra', job: 'Trabajo',
     claim: 'Reclamo de seguro', carrier: 'Aseguradora', claimNo: 'Reclamo #', policy: 'Póliza #', dol: 'Fecha del siniestro', ded: 'Deducible (lo paga el propietario)',
     desc: 'Descripción', qty: 'Cant.', unit: 'Precio unitario', amt: 'Importe', sub: 'Subtotal', tax: 'Impuesto', total: 'Total', paid: 'Pagos recibidos',
-    bal: 'Saldo pendiente', credit: 'Saldo a favor', notes: 'Notas', terms: 'Términos', payTo: 'Emitir cheques a nombre de', lic: 'Licencia #', voidR: 'Anulada',
+    bal: 'Saldo pendiente', credit: 'Saldo a favor', notes: 'Notas', terms: 'Términos', payTo: 'Emitir cheques a nombre de', lic: 'Licencia #', voidR: 'Anulada', customer: 'Cliente',
     lines: {roof: 'Techo', siding: 'Siding (revestimiento)', gutter: 'Canaletas', dump: 'Contenedor y retiro de escombros'}, sq: 'squares'}
 };
 const toEnWord = s => { if (!s) return s; const X = I18Nx(); return X[s] ?? s; };
@@ -4316,7 +4347,7 @@ function newInvoice(jobId) {
   const inv = {id: nextId(invList(), 'F'), number: '', status: 'Borrador', jobId, contactId: j.contactId || null, date: today(), due: addDays(today(), num(cfg.dueDays) || 0), lang,
     billTo: {name: c.name || j.name || '', address: c.address || j.address || '', city: c.city || '', state: c.state || 'IN', zip: c.zip || '', email: c.email || '', phone: c.phone || ''},
     site: j.address || c.address || '', lines: others.length ? [{desc: '', qty: 1, price: 0}] : invLinesFromJob(j, lang), taxRate: num(cfg.taxRate),
-    payMode: others.length ? 'none' : 'job', showClaim: !!j.claim, notes: '', terms: cfg.terms || '', createdAt: nowIso(), issuedAt: null, voidedAt: null, voidReason: ''};
+    payMode: others.length ? 'none' : 'job', showClaim: !!j.claim, sign: true, notes: '', terms: cfg.terms || '', createdAt: nowIso(), issuedAt: null, voidedAt: null, voidReason: ''};
   invList().push(inv); log('job', jobId, `🧾 Factura en borrador creada (${inv.id}).`); persist();
   return inv;
 }
@@ -4332,11 +4363,11 @@ function invReadForm(inv) {
   const d = formData(f);
   inv.billTo = {name: d.b_name || '', address: d.b_address || '', city: d.b_city || '', state: d.b_state || '', zip: d.b_zip || '', email: d.b_email || '', phone: d.b_phone || ''};
   Object.assign(inv, {site: d.site || '', date: d.date || today(), due: d.due || '', lang: d.lang === 'es' ? 'es' : 'en', payMode: d.payMode === 'none' ? 'none' : 'job',
-    taxRate: num(d.taxRate) / 100, showClaim: !!d.showClaim, notes: d.notes || '', terms: d.terms || ''});
+    taxRate: num(d.taxRate) / 100, showClaim: !!d.showClaim, sign: !!d.sign, notes: d.notes || '', terms: d.terms || ''});
   inv.lines = $$('#invLines tbody tr').map(tr => ({desc: $('[data-l=desc]', tr).value.trim(), qty: num($('[data-l=qty]', tr).value), price: num($('[data-l=price]', tr).value)}));
 }
 function invLineRows(inv) {
-  return (inv.lines || []).map((l, i) => `<tr data-i="${i}"><td><input data-l="desc" value="${esc(l.desc)}" placeholder="Descripción del trabajo o material"></td>
+  return (inv.lines || []).map((l, i) => `<tr data-i="${i}"><td><textarea data-l="desc" rows="2" oninput="invGrow(this)" placeholder="Descripción del trabajo o material">${esc(invPoints(l.desc))}</textarea></td>
     <td><input data-l="qty" type="number" step="any" value="${esc(l.qty)}"></td><td><input data-l="price" type="number" step="0.01" value="${esc(l.price)}"></td>
     <td class="n" data-amt>${money(r2(num(l.qty) * num(l.price)), 2)}</td><td><button class="btn sm ghost" data-act="invDelLine" data-i="${i}" title="Quitar línea">✕</button></td></tr>`).join('');
 }
@@ -4349,6 +4380,7 @@ function invTotalsHtml(inv) {
 function invoiceModal(id) {
   const inv = invOf(id); if (!inv) return;
   if (inv.status !== 'Borrador') { invPreview(id); return; }
+  invFixTerms(inv);
   const j = jobOf(inv.jobId) || {}, b = inv.billTo || {};
   const langSel = `<div class="fld"><label>Idioma de la factura</label><select name="lang"><option value="en" ${inv.lang !== 'es' ? 'selected' : ''}>English</option><option value="es" ${inv.lang === 'es' ? 'selected' : ''}>Español</option></select></div>`;
   const paySel = `<div class="fld"><label>Pagos que se restan</label><select name="payMode"><option value="job" ${inv.payMode === 'job' ? 'selected' : ''}>Todos los pagos del trabajo (factura final)</option><option value="none" ${inv.payMode === 'none' ? 'selected' : ''}>Ninguno (anticipo, deducible o parcial)</option></select></div>`;
@@ -4360,16 +4392,18 @@ function invoiceModal(id) {
     <div class="sec">Datos de la factura</div>
     ${fld('Fecha', 'date', inv.date, 'date')}${fld('Vence', 'due', inv.due, 'date')}${langSel}${fld('Impuesto (%)', 'taxRate', r2(num(inv.taxRate) * 100), 'number')}
     ${paySel}${j.claim ? `<div class="fld"><label>&nbsp;</label><label class="chk"><input type="checkbox" name="showClaim" ${inv.showClaim ? 'checked' : ''}> Mostrar datos del reclamo de seguro</label></div>` : ''}
+    <div class="fld"><label>&nbsp;</label><label class="chk"><input type="checkbox" name="sign" ${inv.sign !== false ? 'checked' : ''}> Mostrar líneas de firma (empresa y cliente)</label></div>
   </form>
   <div class="sec" style="margin-top:16px">Detalle</div>
   <table class="t invlines" id="invLines"><thead><tr><th>Descripción</th><th class="n">Cantidad</th><th class="n">Precio unitario ($)</th><th class="n">Importe</th><th></th></tr></thead><tbody>${invLineRows(inv)}</tbody></table>
   <div class="bar" style="margin-top:8px"><button class="btn sm" data-act="invAddLine">＋ Agregar línea</button><button class="btn sm ghost" data-act="invFromJob" title="Reemplaza las líneas con Roof, Siding, Gutter y Dump del trabajo">↺ Copiar montos del trabajo</button></div>
   <div class="grid2" style="margin-top:12px"><div><form id="invForm2" class="form" style="grid-template-columns:1fr">${area('Notas (aparecen en la factura)', 'notes', inv.notes)}${area('Términos de pago', 'terms', inv.terms)}</form></div>
     <div class="card" id="invTot">${invTotalsHtml(inv)}</div></div>
-  <div class="help">El número de factura se asigna al emitirla, en orden y sin saltos. Una factura emitida ya no se edita: si tiene un error, se anula (queda registrada) y se crea otra. En Indiana, en los contratos de precio cerrado el contratista normalmente paga el impuesto de los materiales y no cobra sales tax al cliente; confirme el porcentaje con su contador.</div></div>
+  <div class="help">En la descripción, cada renglón sale como un punto aparte en la factura (Enter para un punto nuevo). El número de factura se asigna al emitirla, en orden y sin saltos. Una factura emitida ya no se edita: si tiene un error, se anula (queda registrada) y se crea otra. En Indiana, en los contratos de precio cerrado el contratista normalmente paga el impuesto de los materiales y no cobra sales tax al cliente; confirme el porcentaje con su contador.</div></div>
   <div class="mf"><button class="btn pri" data-act="invSave" data-id="${inv.id}">Guardar</button><button class="btn" data-act="invPreview" data-id="${inv.id}">👁 Vista previa</button>
     <button class="btn good" data-act="invIssue" data-id="${inv.id}">✓ Emitir factura</button><div class="sp"></div>
     <button class="btn ghost" data-act="invDel" data-id="${inv.id}">🗑 Eliminar borrador</button><button class="btn" data-act="close">Cerrar</button></div>`);
+  setTimeout(() => $$('#invLines textarea').forEach(invGrow), 0);
 }
 function invSyncForms(inv) {
   invReadForm(inv);
@@ -4377,7 +4411,7 @@ function invSyncForms(inv) {
 }
 function invDoc(inv) {
   const L = inv.lang === 'es' ? 'es' : 'en', T = INV_TXT[L], k = invCalc(inv), cfg = invCfg(), br = S().brand || {}, j = jobOf(inv.jobId) || {}, b = inv.billTo || {}, cl = j.claim;
-  const M = v => money(v, 2), co = [cfg.address, cfg.cityStateZip, [cfg.phone, cfg.email].filter(Boolean).join(' · '), cfg.website, cfg.license ? `${T.lic} ${cfg.license}` : ''].filter(Boolean);
+  const M = v => money(v, 2), co = [cfg.address, cfg.cityStateZip, [fmtPhone(cfg.phone), cfg.email].filter(Boolean).join(' · '), cfg.website, cfg.license ? `${T.lic} ${cfg.license}` : ''].filter(Boolean);
   const mark = inv.status === 'Borrador' ? T.draft : inv.status === 'Anulada' ? T.void : '';
   const acc = br.accent || '#FF4649', pri = br.primary || '#020817';
   return `<div class="invdoc notr" style="--ia:${esc(acc)};--ip:${esc(pri)}">${mark ? `<div class="invmark">${mark}</div>` : ''}
@@ -4385,22 +4419,25 @@ function invDoc(inv) {
     <div class="invttl"><h1>${T.title}</h1><table><tr><td>${T.no}</td><td><b>${esc(inv.number || '—')}</b></td></tr><tr><td>${T.date}</td><td>${invDate(L, inv.issuedAt ? inv.date : inv.date)}</td></tr>
       ${inv.due ? `<tr><td>${T.due}</td><td>${invDate(L, inv.due)}</td></tr>` : ''}<tr><td>${T.job}</td><td>${esc(inv.jobId)}</td></tr></table></div></div>
   <div class="invparties"><div><h4>${T.billTo}</h4><b>${esc(b.name)}</b><div>${esc(b.address)}</div><div>${esc([b.city, [b.state, b.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</div>
-      ${b.phone ? `<div>${esc(b.phone)}</div>` : ''}${b.email ? `<div>${esc(b.email)}</div>` : ''}</div>
+      ${b.phone ? `<div>${esc(fmtPhone(b.phone))}</div>` : ''}${b.email ? `<div>${esc(b.email)}</div>` : ''}</div>
     ${inv.site ? `<div><h4>${T.site}</h4><div>${esc(inv.site)}</div></div>` : '<div></div>'}
     ${inv.showClaim && cl ? `<div><h4>${T.claim}</h4>${cl.carrier ? `<div>${T.carrier}: <b>${esc(invWord(L, cl.carrier))}</b></div>` : ''}${cl.claimNo ? `<div>${T.claimNo} ${esc(cl.claimNo)}</div>` : ''}
       ${cl.policy ? `<div>${T.policy} ${esc(cl.policy)}</div>` : ''}${cl.dateLoss ? `<div>${T.dol}: ${invDate(L, cl.dateLoss)}</div>` : ''}${num(cl.deductible) ? `<div>${T.ded}: ${M(cl.deductible)}</div>` : ''}</div>` : '<div></div>'}</div>
   <table class="invlines-doc"><thead><tr><th>${T.desc}</th><th class="n">${T.qty}</th><th class="n">${T.unit}</th><th class="n">${T.amt}</th></tr></thead>
-    <tbody>${k.lines.map(l => `<tr><td>${esc(l.desc)}</td><td class="n">${num(l.qty).toLocaleString('en-US')}</td><td class="n">${M(l.price)}</td><td class="n">${M(r2(num(l.qty) * num(l.price)))}</td></tr>`).join('')}</tbody></table>
-  <div class="invbottom"><div class="invnotes">${inv.notes ? `<h4>${T.notes}</h4><div>${esc(inv.notes).replace(/\n/g, '<br>')}</div>` : ''}${inv.terms ? `<h4>${T.terms}</h4><div>${esc(inv.terms).replace(/\n/g, '<br>')}</div>` : ''}
+    <tbody>${k.lines.map(l => `<tr><td>${invDescHtml(l.desc)}</td><td class="n">${num(l.qty).toLocaleString('en-US')}</td><td class="n">${M(l.price)}</td><td class="n">${M(r2(num(l.qty) * num(l.price)))}</td></tr>`).join('')}</tbody></table>
+  <div class="invbottom"><div class="invnotes">${inv.notes ? `<h4>${T.notes}</h4><div>${esc(inv.notes).replace(/\n/g, '<br>')}</div>` : ''}
       <h4>${T.payTo}</h4><div>${esc(cfg.payTo || S().company)}</div>${inv.status === 'Anulada' ? `<h4>${T.voidR}</h4><div>${invDate(L, (inv.voidedAt || '').slice(0, 10))} · ${esc(inv.voidReason || '')}</div>` : ''}</div>
     <table class="invtot"><tr><td>${T.sub}</td><td>${M(k.sub)}</td></tr>${num(inv.taxRate) || k.tax ? `<tr><td>${T.tax} (${(num(inv.taxRate) * 100).toFixed(2).replace(/\.?0+$/, '')}%)</td><td>${M(k.tax)}</td></tr>` : ''}
       <tr class="t1"><td>${T.total}</td><td>${M(k.total)}</td></tr>
-      ${inv.payMode === 'job' ? k.pays.map(p => `<tr class="pay"><td>${T.paid}${p.date ? ' · ' + invDate(L, p.date) : ''}${p.ref ? ' · #' + esc(p.ref) : ''}</td><td>${M(-num(p.amount))}</td></tr>`).join('') : ''}
+      ${inv.payMode === 'job' ? k.pays.map(p => `<tr class="pay"><td>${T.paid}${p.date ? ' · ' + invDate(L, p.date) : ''}${p.ref ? ' · #' + esc(String(p.ref).replace(/^#+/, '')) : ''}</td><td>${M(-num(p.amount))}</td></tr>`).join('') : ''}
       <tr class="t2"><td>${k.balance < -0.5 ? T.credit : T.bal}</td><td>${M(Math.abs(k.balance))}</td></tr></table></div>
+  ${inv.terms ? `<div class="invterms">${esc(inv.terms).replace(/\n/g, '<br>')}</div>` : ''}
+  ${inv.sign !== false ? `<div class="invsign"><div><div class="ln"></div><b>${esc(cfg.signer || '')}</b><small>${esc(S().company)}</small></div><div><div class="ln"></div><b>${esc(b.name || '')}</b><small>${T.customer}</small></div></div>` : ''}
   ${cfg.footer ? `<div class="invfoot">${esc(cfg.footer)}</div>` : ''}</div>`;
 }
 function invPreview(id) {
   const inv = invOf(id); if (!inv) return;
+  invFixTerms(inv);
   const st = invState(inv), draft = inv.status === 'Borrador', k = invCalc(inv);
   openModal(`<div class="mh"><h2>🧾 ${esc(inv.number || 'Borrador')} · ${esc(inv.billTo?.name || '')}</h2>${invPill(st)}<a class="muted" data-open="job:${inv.jobId}">← ${inv.jobId}</a><button class="x" data-act="close">×</button></div>
   <div class="mb invprevwrap">${(inv.sent || []).length ? `<div class="help" style="max-width:816px;margin:0 auto 10px">✉️ Enviada por correo: <span class="notr">${esc(invSentTxt(inv))}</span></div>` : ''}${invDoc(inv)}</div>
@@ -4450,7 +4487,7 @@ function invDup(id) {
 }
 function invMailText(inv) {
   const L = inv.lang === 'es' ? 'es' : 'en', k = invCalc(inv), cfg = invCfg(), co = S().company, b = inv.billTo || {}, M = v => money(v, 2);
-  const contact = [cfg.phone, cfg.email].filter(Boolean).join(L === 'en' ? ' or ' : ' o ');
+  const contact = [fmtPhone(cfg.phone), cfg.email].filter(Boolean).join(L === 'en' ? ' or ' : ' o ');
   const due = inv.due && k.balance > 0.5, paid = inv.payMode === 'job' && k.paid;
   const lines = L === 'en' ? [`Hello ${b.name || ''},`, '', `Please find attached invoice ${inv.number} from ${co}${inv.site ? ` for the work at ${inv.site}` : ''}.`, '',
     `Invoice total: ${M(k.total)}`].concat(paid ? [`Payments received: ${M(k.paid)}`] : [], [`${k.balance < -0.5 ? 'Credit balance' : 'Balance due'}: ${M(Math.abs(k.balance))}`],
@@ -4545,14 +4582,14 @@ function invCfgCard() {
   <form id="cfgInv" class="form c4">${fld('Prefijo del número', 'prefix', c.prefix)}${fld('Siguiente número', 'next', c.next, 'number')}${fld('Días para vencer', 'dueDays', c.dueDays, 'number')}${fld('Impuesto por defecto (%)', 'taxRate', r2(num(c.taxRate) * 100), 'number')}
     <div class="fld"><label>Idioma por defecto</label><select name="lang"><option value="en" ${c.lang !== 'es' ? 'selected' : ''}>English</option><option value="es" ${c.lang === 'es' ? 'selected' : ''}>Español</option></select></div>
     ${fld('Dirección de la empresa', 'address', c.address)}${fld('Ciudad, estado y ZIP', 'cityStateZip', c.cityStateZip)}${fld('Teléfono', 'phone', c.phone)}
-    ${fld('Correo', 'email', c.email)}${fld('Sitio web', 'website', c.website)}${fld('Licencia / registro', 'license', c.license)}${fld('Cheques a nombre de', 'payTo', c.payTo)}
+    ${fld('Correo', 'email', c.email)}${fld('Sitio web', 'website', c.website)}${fld('Licencia / registro', 'license', c.license)}${fld('Cheques a nombre de', 'payTo', c.payTo)}${fld('Firma por la empresa (nombre)', 'signer', c.signer)}
     ${area('Términos de pago por defecto', 'terms', c.terms, '')}${area('Nota al pie de la factura', 'footer', c.footer, '')}</form></div>`;
 }
 function invSaveCfg() {
   const f = $('#cfgInv'); if (!f) return;
   const d = formData(f), c = invCfg();
   Object.assign(c, {prefix: d.prefix || 'INV-', next: Math.max(1, Math.floor(num(d.next)) || 1), dueDays: Math.max(0, num(d.dueDays)), taxRate: num(d.taxRate) / 100, lang: d.lang === 'es' ? 'es' : 'en',
-    address: d.address || '', cityStateZip: d.cityStateZip || '', phone: d.phone || '', email: d.email || '', website: d.website || '', license: d.license || '', payTo: d.payTo || '', terms: d.terms || '', footer: d.footer || ''});
+    address: d.address || '', cityStateZip: d.cityStateZip || '', phone: d.phone || '', email: d.email || '', website: d.website || '', license: d.license || '', payTo: d.payTo || '', signer: d.signer || '', terms: d.terms || '', footer: d.footer || ''});
 }
 R.Facturas = () => invList().map(i => { const k = invCalc(i), b = i.billTo || {}; return {'Factura': i.number || '(borrador)', 'Estatus': invState(i), 'Fecha': d2(i.date), 'Vence': d2(i.due),
   'Trabajo': i.jobId, 'Cliente': b.name, 'Dirección': [b.address, b.city, b.state, b.zip].filter(Boolean).join(', '), 'Subtotal ($)': k.sub, 'Impuesto ($)': k.tax, 'Total ($)': k.total,
