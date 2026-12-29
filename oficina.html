@@ -464,6 +464,70 @@ const I18N_EN = {
 "Mostrar líneas de firma (empresa y cliente)": "Show signature lines (company and customer)",
 "Firma por la empresa (nombre)": "Company signer (name)",
 "En la descripción, cada renglón sale como un punto aparte en la factura (Enter para un punto nuevo).": "In the description, each line shows as a separate point on the invoice (press Enter for a new point).",
+"Estimaciones": "Estimates",
+"Estimación": "Estimate",
+"Nueva estimación": "New estimate",
+"＋ Nueva estimación": "＋ New estimate",
+"Crear estimación": "Create estimate",
+"Estimaciones · {0}": "Estimates · {0}",
+"Estimación {0} · {1}": "Estimate {0} · {1}",
+"Preparado para": "Prepared for",
+"Datos de la estimación": "Estimate details",
+"Válida hasta": "Valid until",
+"Número de pedido (opcional)": "PO number (optional)",
+"Idioma del documento": "Document language",
+"Descuento ($)": "Discount ($)",
+"Depósito requerido (%)": "Deposit required (%)",
+"Mostrar líneas de firma": "Show signature lines",
+"📚 Agregar desde el catálogo…": "📚 Add from catalog…",
+"Administrar catálogo": "Manage catalog",
+"Notas (aparecen en la estimación)": "Notes (shown on the estimate)",
+"Términos y condiciones": "Terms and conditions",
+"Notas privadas (no aparecen en el documento)": "Private notes (not shown on the document)",
+"− Descuento": "− Discount",
+"Depósito requerido ({0})": "Deposit required ({0})",
+"Saldo al terminar": "Balance on completion",
+"Guardar esta línea en el catálogo": "Save this line to the catalog",
+"Aprobada": "Approved",
+"Rechazada": "Declined",
+"Enviada": "Sent",
+"✓ Aprobada": "✓ Approved",
+"✕ Rechazada": "✕ Declined",
+"🧾 Generar factura": "🧾 Create invoice",
+"✎ Editar": "✎ Edit",
+"← Volver a la estimación": "← Back to the estimate",
+"Pendientes": "Pending",
+"Aprobadas": "Approved",
+"Rechazadas": "Declined",
+"Todas": "All",
+"Enviadas sin respuesta": "Sent, no answer",
+"Tasa de aprobación": "Approval rate",
+"de las ya decididas": "of those decided",
+"sin enviar": "not sent",
+"📚 Catálogo": "📚 Catalog",
+"Buscar estimación, cliente o dirección…": "Search estimate, customer or address…",
+"Prospecto / trabajo": "Lead / job",
+"Depósito": "Deposit",
+"Prospecto o trabajo *": "Lead or job *",
+"Prospectos": "Leads",
+"Trabajos": "Jobs",
+"📚 Catálogo de estimaciones": "📚 Estimate catalog",
+"Nombre corto *": "Short name *",
+"Precio ($)": "Price ($)",
+"Descripción (cada renglón es un punto)": "Description (each line is a point)",
+"＋ Agregar al catálogo": "＋ Add to catalog",
+"Todavía no hay líneas en el catálogo.": "There are no catalog lines yet.",
+"Prefijo de estimación": "Estimate prefix",
+"Siguiente número de estimación": "Next estimate number",
+"Días de validez de la estimación": "Days an estimate is valid",
+"Depósito por defecto en estimaciones (%)": "Default estimate deposit (%)",
+"Este prospecto todavía no tiene estimaciones.": "This lead has no estimates yet.",
+"💾 Estimación guardada.": "💾 Estimate saved.",
+"☆ Línea guardada en el catálogo.": "☆ Line saved to the catalog.",
+"La estimación se hace después de la inspección. Elija el prospecto (o el trabajo, si ya está ganado). Los datos del cliente se copian solos.": "The estimate is prepared after the inspection. Choose the lead (or the job, if already won). Customer details are copied automatically.",
+"La estimación se prepara después de la inspección y se presenta al cliente. Al enviarla por correo, el prospecto pasa a «Cotización enviada». Si el cliente la aprueba, márquela como aprobada: el CRM le ofrece marcar el prospecto como ganado y generar la factura del anticipo.": "The estimate is prepared after the inspection and presented to the customer. When you email it, the lead moves to “Quote sent”. If the customer approves it, mark it approved: the CRM offers to mark the lead as won and create the deposit invoice.",
+"Cada renglón de la descripción sale como un punto aparte. ☆ guarda la línea en el catálogo para usarla en otras estimaciones. Al enviarla por correo, el prospecto pasa a «Cotización enviada»; al aprobarla, puede marcarlo como ganado y generar la factura del anticipo.": "Each line of the description shows as a separate point. ☆ saves the line to the catalog for other estimates. When you email it, the lead moves to “Quote sent”; when approved, you can mark it won and create the deposit invoice.",
+"Paso 1: guarde la estimación en PDF. Paso 2: abra Outlook en la web o el programa de correo; se abre con el destinatario, el asunto y el mensaje ya escritos. Paso 3: adjunte el PDF y presione Enviar.": "Step 1: save the estimate as a PDF. Step 2: open Outlook on the web or your email program; it opens with the recipient, subject and message filled in. Step 3: attach the PDF and press Send.",
 "Recordatorio · {0}": "Reminder · {0}",
 "en {0} min": "in {0} min",
 "ahora": "now",
@@ -2914,6 +2978,7 @@ function leadModal(id, preset = {}) {
         ${job ? `<button data-open="job:${job.id}"><b>🏗️ ${job.id}</b><small>Ver trabajo</small></button>` : ''}
         <button data-open="contact:${c.id}"><b>👤 Contacto</b><small>${esc(c.phone || 'Ver ficha')}</small></button>
         <button data-act="docs" data-id="${c.id}" data-back="lead:${l.id}" data-ref="lead:${l.id}"><b>📁 ${docsOf(c.id).length}</b><small>Expediente</small></button>
+        <button data-act="estLead" data-id="${l.id}"><b>🧮 ${estOfLead(l.id).length}</b><small>Estimaciones</small></button>
         ${c.phone ? `<button onclick="location.href='tel:${esc(c.phone)}'"><b>📞 Llamar</b><small>${esc(c.phone)}</small></button>` : ''}${c.email ? `<button data-act="mailClient" data-to="${esc(c.email)}" data-name="${esc(c.name || '')}"><b>✉️ Correo</b><small>${esc(c.email)}</small></button>` : ''}
       </div>`}
       <form id="leadForm" class="form"><input type="hidden" name="contactId" value="${esc(l.contactId || '')}">
@@ -3666,7 +3731,7 @@ function confirmNewYear() {
 /* ======================= EVENTOS ======================= */
 function openRef(ref) {
   const [t, id] = ref.split(':');
-  if (t === 'lead') leadModal(id); else if (t === 'job') jobModal(id, 'general'); else if (t === 'contact') contactModal(id); else if (t === 'payment') paymentModal(id); else if (t === 'invoice') invoiceModal(id);
+  if (t === 'lead') leadModal(id); else if (t === 'job') jobModal(id, 'general'); else if (t === 'contact') contactModal(id); else if (t === 'payment') paymentModal(id); else if (t === 'invoice') invoiceModal(id); else if (t === 'estimate') estOpen(id);
 }
 function keepRef(aid) {
   const a = db.activities.find(x => x.id === aid); if (!a || !$('#mask')) return;
@@ -3786,6 +3851,7 @@ function globalSearch(q) {
   db.leads.forEach(l => { const c = contactOf(l.contactId) || {}; if (`${l.id} ${c.name} ${c.phone} ${c.address}`.toLowerCase().includes(q)) res.push([`lead:${l.id}`, `📋 ${c.name}`, `${l.id} · ${stageOf(l.stage).name}${l.lost ? ' · perdido' : ''}`]); });
   db.jobs.forEach(j => { if (`${j.id} ${j.name} ${j.address} ${j.claim?.claimNo || ''}`.toLowerCase().includes(q)) res.push([`job:${j.id}`, `🏗️ ${j.name}`, `${j.id} · ${j.status || ''}`]); });
   invList().forEach(i => { if (`${i.number} ${i.billTo?.name || ''}`.toLowerCase().includes(q)) res.push([`invoice:${i.id}`, `🧾 ${i.billTo?.name || ''}`, `${i.number || '(borrador)'} · ${invState(i)}`]); });
+  estList().forEach(e => { if (`${e.number} ${e.billTo?.name || ''} ${e.site || ''}`.toLowerCase().includes(q)) res.push([`estimate:${e.id}`, `🧮 ${e.billTo?.name || ''}`, `${e.number} · ${e.status}`]); });
   db.contacts.filter(c => c.kind !== 'Cliente').forEach(c => { if (`${c.name} ${c.phone}`.toLowerCase().includes(q)) res.push([`contact:${c.id}`, `👤 ${c.name}`, c.kind]); });
   box.innerHTML = res.slice(0, 14).map(r => `<div data-open="${r[0]}">${esc(r[1])}<br><small>${esc(r[2])}</small></div>`).join('') || '<div class="muted">Sin resultados</div>';
   box.style.display = 'block';
@@ -4296,9 +4362,9 @@ function payInfo() { const el = $('#payInfo'), pr = payJobPrice(); if (el) el.te
 function payFromPct() { const f = $('#payForm'), pc = num($('#payPct').value), pr = payJobPrice(); if (f && pr && pc) f.amount.value = r2(pr * pc / 100); payInfo(); }
 function payToPct() { const f = $('#payForm'), pr = payJobPrice(), a = num(f && f.amount.value); if (f) $('#payPct').value = pr && a ? Math.round(a / pr * 10000) / 100 : ''; payInfo(); }
 function payPctInit() { const f = $('#payForm'); if (!f) return; f.amount.addEventListener('input', payToPct); f.jobId.addEventListener('change', () => num($('#payPct').value) ? payFromPct() : payToPct()); payToPct(); }
-const INV_DEFAULT = {prefix: 'INV-', next: 1001, dueDays: 30, taxRate: 0, lang: 'en', terms: 'By signing this document, the customer agrees to the services and conditions outlined in this document.\n\n“If payment is made through the app, a 5% fee will be added to the final total.”', signer: 'Diego Coca',
-  address: '', cityStateZip: '', phone: '', email: '', website: '', license: '', payTo: '', footer: 'Thank you for choosing us!'};
-const invCfg = () => { const s = S(); s.invoice = Object.assign({}, INV_DEFAULT, s.invoice || {}); if (s.invoice.terms === 'Payment due upon completion of the work.') s.invoice.terms = INV_DEFAULT.terms; return s.invoice; };
+const INV_DEFAULT = {prefix: 'INV-', next: 1001, dueDays: 30, taxRate: 0, lang: 'en', terms: 'By signing this document, the customer agrees to the services and conditions outlined in this document.\n\n“If payment is made through the app, a 5% fee will be added to the final total.”', signer: 'Diego Coca', estPrefix: 'EST-', estNext: 1001, estValidDays: 30, estDeposit: 70,
+  address: '3401 IN-61', cityStateZip: 'Petersburg, IN 47567', phone: '(812) 639-8012', email: 'office@dcaroofingin.com', website: 'dcaroofingandconstruction.com', license: '', payTo: 'DCA Roofing & Construction, LLC', footer: 'Thank you for choosing us!'};
+const invCfg = () => { const s = S(); s.invoice = Object.assign({}, INV_DEFAULT, s.invoice || {}); if (s.invoice.terms === 'Payment due upon completion of the work.') s.invoice.terms = INV_DEFAULT.terms; ['address', 'cityStateZip', 'phone', 'email', 'website', 'payTo'].forEach(k => { if (!String(s.invoice[k] || '').trim()) s.invoice[k] = INV_DEFAULT[k]; }); return s.invoice; };
 const invFixTerms = inv => { if (inv && inv.status === 'Borrador' && inv.terms === 'Payment due upon completion of the work.') inv.terms = invCfg().terms; };
 const invList = () => (db.invoices = db.invoices || []);
 const invOf = id => invList().find(i => i.id === id);
@@ -4602,14 +4668,14 @@ function invCfgCard() {
   <form id="cfgInv" class="form c4">${fld('Prefijo del número', 'prefix', c.prefix)}${fld('Siguiente número', 'next', c.next, 'number')}${fld('Días para vencer', 'dueDays', c.dueDays, 'number')}${fld('Impuesto por defecto (%)', 'taxRate', r2(num(c.taxRate) * 100), 'number')}
     <div class="fld"><label>Idioma por defecto</label><select name="lang"><option value="en" ${c.lang !== 'es' ? 'selected' : ''}>English</option><option value="es" ${c.lang === 'es' ? 'selected' : ''}>Español</option></select></div>
     ${fld('Dirección de la empresa', 'address', c.address)}${fld('Ciudad, estado y ZIP', 'cityStateZip', c.cityStateZip)}${fld('Teléfono', 'phone', c.phone)}
-    ${fld('Correo', 'email', c.email)}${fld('Sitio web', 'website', c.website)}${fld('Licencia / registro', 'license', c.license)}${fld('Cheques a nombre de', 'payTo', c.payTo)}${fld('Firma por la empresa (nombre)', 'signer', c.signer)}
+    ${fld('Correo', 'email', c.email)}${fld('Sitio web', 'website', c.website)}${fld('Licencia / registro', 'license', c.license)}${fld('Cheques a nombre de', 'payTo', c.payTo)}${fld('Firma por la empresa (nombre)', 'signer', c.signer)}${fld('Prefijo de estimación', 'estPrefix', c.estPrefix)}${fld('Siguiente número de estimación', 'estNext', c.estNext, 'number')}${fld('Días de validez de la estimación', 'estValidDays', c.estValidDays, 'number')}${fld('Depósito por defecto en estimaciones (%)', 'estDeposit', c.estDeposit, 'number')}
     ${area('Términos de pago por defecto', 'terms', c.terms, '')}${area('Nota al pie de la factura', 'footer', c.footer, '')}</form></div>`;
 }
 function invSaveCfg() {
   const f = $('#cfgInv'); if (!f) return;
   const d = formData(f), c = invCfg();
   Object.assign(c, {prefix: d.prefix || 'INV-', next: Math.max(1, Math.floor(num(d.next)) || 1), dueDays: Math.max(0, num(d.dueDays)), taxRate: num(d.taxRate) / 100, lang: d.lang === 'es' ? 'es' : 'en',
-    address: d.address || '', cityStateZip: d.cityStateZip || '', phone: d.phone || '', email: d.email || '', website: d.website || '', license: d.license || '', payTo: d.payTo || '', signer: d.signer || '', terms: d.terms || '', footer: d.footer || ''});
+    address: d.address || '', cityStateZip: d.cityStateZip || '', phone: d.phone || '', email: d.email || '', website: d.website || '', license: d.license || '', payTo: d.payTo || '', signer: d.signer || '', estPrefix: d.estPrefix ?? 'EST-', estNext: Math.max(1, Math.floor(num(d.estNext)) || 1), estValidDays: Math.max(0, num(d.estValidDays)), estDeposit: Math.max(0, Math.min(100, num(d.estDeposit))), terms: d.terms || '', footer: d.footer || ''});
 }
 R.Facturas = () => invList().map(i => { const k = invCalc(i), b = i.billTo || {}; return {'Factura': i.number || '(borrador)', 'Estatus': invState(i), 'Fecha': d2(i.date), 'Vence': d2(i.due),
   'Trabajo': i.jobId, 'Cliente': b.name, 'Dirección': [b.address, b.city, b.state, b.zip].filter(Boolean).join(', '), 'Subtotal ($)': k.sub, 'Impuesto ($)': k.tax, 'Total ($)': k.total,
@@ -4646,6 +4712,338 @@ document.addEventListener('change', e => {
   NAV.splice(i + 1, 0, ['facturas', '🧾', 'Facturas']);
   TITLES.facturas = 'Facturas';
 })();
+/* ======================= ESTIMACIONES (presupuestos al cliente, después de la inspección) ======================= */
+const estList = () => (db.estimates = db.estimates || []);
+const estOf = id => estList().find(e => e.id === id);
+const estOfLead = lid => estList().filter(e => e.leadId === lid);
+const estCat = () => (S().estItems = S().estItems || []);
+const EST_ST = ['Borrador', 'Enviada', 'Aprobada', 'Rechazada'];
+const estPill = s => `<span class="pill ${{Borrador: 'p-gray', Enviada: 'p-blue', Aprobada: 'p-green', Rechazada: 'p-red'}[s] || 'p-gray'}">${s}</span>`;
+const EST_TXT = {
+  en: {title: 'ESTIMATE', prep: 'Prepared for', no: 'Estimate #', date: 'Date', valid: 'Valid until', po: 'PO #', disc: 'Discount', dep: 'Deposit due', site: 'Job site', customer: 'Customer', draft: 'DRAFT', rej: 'DECLINED', depLine: 'Deposit', est: 'Estimate'},
+  es: {title: 'ESTIMACIÓN', prep: 'Preparado para', no: 'Estimación #', date: 'Fecha', valid: 'Válida hasta', po: 'Pedido #', disc: 'Descuento', dep: 'Depósito requerido', site: 'Dirección de la obra', customer: 'Cliente', draft: 'BORRADOR', rej: 'RECHAZADA', depLine: 'Anticipo', est: 'Estimación'}
+};
+function estCalc(e) {
+  const lines = (e.lines || []).filter(l => (l.desc || '').trim() || num(l.price));
+  const sub = r2(lines.reduce((s, l) => s + r2(num(l.qty || 0) * num(l.price)), 0));
+  const disc = r2(Math.min(sub, Math.max(0, num(e.discount))));
+  const tax = r2((sub - disc) * num(e.taxRate));
+  const total = r2(sub - disc + tax);
+  return {lines, sub, disc, tax, total, dep: r2(total * num(e.depositPct) / 100)};
+}
+function estNextNumber() {
+  const c = invCfg(), pre = c.estPrefix || '', used = new Set(estList().map(e => e.number));
+  let n = Math.max(1, Math.floor(num(c.estNext)) || 1);
+  while (used.has(pre + n)) n++;
+  return {number: pre + n, n};
+}
+function estRefOf(ref) {
+  const [t, rid] = String(ref || '').split(':');
+  const l = t === 'lead' ? leadOf(rid) : null;
+  const j = t === 'job' ? jobOf(rid) : (l && l.jobId ? jobOf(l.jobId) : null);
+  return {l: l || (j && j.leadId ? leadOf(j.leadId) : null), j};
+}
+function newEstimate(ref) {
+  const {l, j} = estRefOf(ref), cfg = invCfg();
+  if (!l && !j) { toast('Elija el prospecto o trabajo.', 'rem'); return null; }
+  const c = contactOf((l || j).contactId) || {}, lang = cfg.lang === 'es' ? 'es' : 'en';
+  const {number, n} = estNextNumber(); cfg.estNext = n + 1;
+  const e = {id: nextId(estList(), 'E'), number, status: 'Borrador', leadId: l ? l.id : null, jobId: j ? j.id : null, contactId: c.id || (l || j).contactId || null,
+    date: today(), expires: addDays(today(), num(cfg.estValidDays) || 30), po: '', lang,
+    billTo: {name: c.name || (j && j.name) || '', address: c.address || '', city: c.city || '', state: c.state || 'IN', zip: c.zip || '', email: c.email || '', phone: c.phone || ''},
+    site: [c.address, c.city].filter(Boolean).join(', ') || (j && j.address) || '', lines: j ? invLinesFromJob(j, lang) : [{desc: '', qty: 1, price: 0}],
+    discount: 0, taxRate: num(cfg.taxRate), depositPct: num(cfg.estDeposit), notes: '', terms: cfg.terms || '', sign: true, privNotes: '', createdAt: nowIso(), sent: [], invoiceIds: []};
+  estList().push(e);
+  if (e.leadId) log('lead', e.leadId, `🧮 Estimación ${number} creada.`);
+  if (e.jobId) log('job', e.jobId, `🧮 Estimación ${number} creada.`);
+  persist(true); return e;
+}
+function estLineRows(e) {
+  return (e.lines || []).map((l, i) => `<tr data-i="${i}"><td><textarea data-l="desc" rows="2" oninput="invGrow(this)" placeholder="Descripción del trabajo o material">${esc(invPoints(l.desc))}</textarea></td>
+    <td><input data-l="qty" type="number" step="any" value="${esc(l.qty)}"></td><td><input data-l="price" type="number" step="0.01" value="${esc(l.price)}"></td>
+    <td class="n" data-amt>${money(r2(num(l.qty) * num(l.price)), 2)}</td><td style="white-space:nowrap"><button class="btn sm ghost" data-act="estCatSave" data-i="${i}" title="Guardar esta línea en el catálogo">☆</button><button class="btn sm ghost" data-act="estDelLine" data-i="${i}" title="Quitar línea">✕</button></td></tr>`).join('');
+}
+function estTotalsHtml(e) {
+  const k = estCalc(e);
+  return `<table class="calc"><tr><td>Subtotal</td><td>${money(k.sub, 2)}</td></tr>${k.disc ? `<tr><td>− Descuento</td><td>${money(-k.disc, 2)}</td></tr>` : ''}
+    <tr><td>Impuesto (${pct(num(e.taxRate), 2)})</td><td>${money(k.tax, 2)}</td></tr><tr class="tot"><td>Total</td><td>${money(k.total, 2)}</td></tr>
+    <tr><td>Depósito requerido (${num(e.depositPct)}%)</td><td>${money(k.dep, 2)}</td></tr><tr><td>Saldo al terminar</td><td>${money(r2(k.total - k.dep), 2)}</td></tr></table>`;
+}
+function estModal(id) {
+  const e = estOf(id); if (!e) return;
+  const b = e.billTo || {}, cat = estCat();
+  const langSel = `<div class="fld"><label>Idioma del documento</label><select name="lang"><option value="en" ${e.lang !== 'es' ? 'selected' : ''}>English</option><option value="es" ${e.lang === 'es' ? 'selected' : ''}>Español</option></select></div>`;
+  openModal(`<div class="mh"><h2>🧮 Estimación ${esc(e.number)} · ${esc(b.name || '')}</h2>${estPill(e.status)}${e.leadId ? `<a class="muted" data-open="lead:${e.leadId}">← ${e.leadId}</a>` : ''}${e.jobId ? `<a class="muted" data-open="job:${e.jobId}">← ${e.jobId}</a>` : ''}<button class="x" data-act="close">×</button></div>
+  <div class="mb"><form id="estForm" class="form c4">
+    <div class="sec">Preparado para</div>
+    ${fld('Cliente *', 'b_name', b.name)}${fld('Dirección', 'b_address', b.address)}${fld('Ciudad', 'b_city', b.city)}<div class="form" style="grid-template-columns:1fr 1fr;gap:10px">${fld('Estado', 'b_state', b.state)}${fld('ZIP', 'b_zip', b.zip)}</div>
+    ${fld('Correo', 'b_email', b.email, 'email')}${fld('Teléfono', 'b_phone', b.phone, 'tel')}${fld('Dirección de la obra', 'site', e.site, 'text', 'full')}
+    <div class="sec">Datos de la estimación</div>
+    ${fld('Fecha', 'date', e.date, 'date')}${fld('Válida hasta', 'expires', e.expires, 'date')}${fld('Número de pedido (opcional)', 'po', e.po)}${langSel}
+    ${fld('Descuento ($)', 'discount', e.discount, 'number')}${fld('Impuesto (%)', 'taxRate', r2(num(e.taxRate) * 100), 'number')}${fld('Depósito requerido (%)', 'depositPct', e.depositPct, 'number')}
+    <div class="fld"><label>&nbsp;</label><label class="chk"><input type="checkbox" name="sign" ${e.sign !== false ? 'checked' : ''}> Mostrar líneas de firma</label></div>
+  </form>
+  <div class="sec" style="margin-top:16px">Detalle</div>
+  <table class="t invlines" id="estLines"><thead><tr><th>Descripción</th><th class="n">Cantidad</th><th class="n">Precio unitario ($)</th><th class="n">Importe</th><th></th></tr></thead><tbody>${estLineRows(e)}</tbody></table>
+  <div class="bar" style="margin-top:8px"><button class="btn sm" data-act="estAddLine">＋ Agregar línea</button>
+    <select id="estCatPick" style="padding:5px 8px;border:1px solid var(--line);border-radius:7px;max-width:340px"><option value="">📚 Agregar desde el catálogo…</option>${cat.map((c, i) => `<option value="${i}">${esc(c.name)}${num(c.price) ? ' · ' + money(c.price, 2) : ''}</option>`).join('')}</select>
+    ${e.jobId ? '<button class="btn sm ghost" data-act="estFromJob" title="Reemplaza las líneas con Roof, Siding, Gutter y Dump del trabajo">↺ Copiar montos del trabajo</button>' : ''}<button class="btn sm ghost" data-act="estCatalog">Administrar catálogo</button></div>
+  <div class="grid2" style="margin-top:12px"><div><form id="estForm2" class="form" style="grid-template-columns:1fr">${area('Notas (aparecen en la estimación)', 'notes', e.notes)}${area('Términos y condiciones', 'terms', e.terms)}${area('Notas privadas (no aparecen en el documento)', 'privNotes', e.privNotes)}</form></div>
+    <div class="card" id="estTot">${estTotalsHtml(e)}</div></div>
+  <div class="help">Cada renglón de la descripción sale como un punto aparte. ☆ guarda la línea en el catálogo para usarla en otras estimaciones. Al enviarla por correo, el prospecto pasa a «Cotización enviada»; al aprobarla, puede marcarlo como ganado y generar la factura del anticipo.</div></div>
+  <div class="mf"><button class="btn pri" data-act="estSave" data-id="${e.id}">Guardar</button><button class="btn" data-act="estPreview" data-id="${e.id}">👁 Vista previa</button>
+    <div class="sp"></div><button class="btn ghost" data-act="estDel" data-id="${e.id}">🗑 Eliminar</button><button class="btn" data-act="close">Cerrar</button></div>`);
+  setTimeout(() => $$('#estLines textarea').forEach(invGrow), 0);
+}
+function estReadForm(e) {
+  const f = $('#estForm'); if (!f || !e) return;
+  const d = formData(f);
+  e.billTo = {name: d.b_name || '', address: d.b_address || '', city: d.b_city || '', state: d.b_state || '', zip: d.b_zip || '', email: d.b_email || '', phone: d.b_phone || ''};
+  Object.assign(e, {site: d.site || '', date: d.date || today(), expires: d.expires || '', po: d.po || '', lang: d.lang === 'es' ? 'es' : 'en',
+    discount: num(d.discount), taxRate: num(d.taxRate) / 100, depositPct: num(d.depositPct), sign: !!d.sign});
+  const f2 = $('#estForm2'); if (f2) { const x = formData(f2); e.notes = x.notes || ''; e.terms = x.terms || ''; e.privNotes = x.privNotes || ''; }
+  e.lines = $$('#estLines tbody tr').map(tr => ({desc: $('[data-l=desc]', tr).value.trim(), qty: num($('[data-l=qty]', tr).value), price: num($('[data-l=price]', tr).value)}));
+}
+const estCur = () => estOf(($('[data-act=estSave]') || {}).dataset?.id);
+function estDoc(e) {
+  const L = e.lang === 'es' ? 'es' : 'en', T = INV_TXT[L], X = EST_TXT[L], k = estCalc(e), cfg = invCfg(), br = S().brand || {}, b = e.billTo || {};
+  const M = v => money(v, 2), co = [cfg.address, cfg.cityStateZip, [fmtPhone(cfg.phone), cfg.email].filter(Boolean).join(' · '), cfg.website, cfg.license ? `${T.lic} ${cfg.license}` : ''].filter(Boolean);
+  const mark = e.status === 'Borrador' ? X.draft : e.status === 'Rechazada' ? X.rej : '';
+  const acc = br.accent || '#FF4649', pri = br.primary || '#020817';
+  return `<div class="invdoc notr" style="--ia:${esc(acc)};--ip:${esc(pri)}">${mark ? `<div class="invmark">${mark}</div>` : ''}
+  <div class="invhead"><div>${br.logo ? `<img src="${br.logo}" alt="">` : ''}<div class="invco"><b>${esc(S().company)}</b>${co.map(x => `<div>${esc(x)}</div>`).join('')}</div></div>
+    <div class="invttl"><h1>${X.title}</h1><table><tr><td>${X.no}</td><td><b>${esc(e.number)}</b></td></tr><tr><td>${X.date}</td><td>${invDate(L, e.date)}</td></tr>
+      ${e.expires ? `<tr><td>${X.valid}</td><td>${invDate(L, e.expires)}</td></tr>` : ''}${e.po ? `<tr><td>${X.po}</td><td>${esc(e.po)}</td></tr>` : ''}</table></div></div>
+  <div class="invparties"><div><h4>${X.prep}</h4><b>${esc(b.name)}</b><div>${esc(b.address)}</div><div>${esc([b.city, [b.state, b.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</div>
+      ${b.phone ? `<div>${esc(fmtPhone(b.phone))}</div>` : ''}${b.email ? `<div>${esc(b.email)}</div>` : ''}</div>
+    ${e.site ? `<div><h4>${X.site}</h4><div>${esc(e.site)}</div></div>` : '<div></div>'}<div></div></div>
+  <table class="invlines-doc"><thead><tr><th>${T.desc}</th><th class="n">${T.qty}</th><th class="n">${T.unit}</th><th class="n">${T.amt}</th></tr></thead>
+    <tbody>${k.lines.map(l => `<tr><td>${invDescHtml(l.desc)}</td><td class="n">${num(l.qty).toLocaleString('en-US')}</td><td class="n">${M(l.price)}</td><td class="n">${M(r2(num(l.qty) * num(l.price)))}</td></tr>`).join('')}</tbody></table>
+  <div class="invbottom"><div class="invnotes">${e.notes ? `<h4>${T.notes}</h4><div>${esc(e.notes).replace(/\n/g, '<br>')}</div>` : ''}</div>
+    <table class="invtot"><tr><td>${T.sub}</td><td>${M(k.sub)}</td></tr>${k.disc ? `<tr><td>${X.disc}</td><td>${M(-k.disc)}</td></tr>` : ''}
+      ${num(e.taxRate) || k.tax ? `<tr><td>${T.tax} (${(num(e.taxRate) * 100).toFixed(2).replace(/\.?0+$/, '')}%)</td><td>${M(k.tax)}</td></tr>` : ''}
+      <tr class="${k.dep ? 't1' : 't2'}"><td>${T.total}</td><td>${M(k.total)}</td></tr>${k.dep ? `<tr class="t2"><td>${X.dep} (${num(e.depositPct)}%)</td><td>${M(k.dep)}</td></tr>` : ''}</table></div>
+  ${e.terms ? `<div class="invterms">${esc(e.terms).replace(/\n/g, '<br>')}</div>` : ''}
+  ${e.sign !== false ? `<div class="invsign"><div><div class="ln"></div><b>${esc(cfg.signer || '')}</b><small>${esc(S().company)}</small></div><div><div class="ln"></div><b>${esc(b.name || '')}</b><small>${X.customer}</small></div></div>` : ''}
+  ${cfg.footer ? `<div class="invfoot">${esc(cfg.footer)}</div>` : ''}</div>`;
+}
+function estPreview(id) {
+  const e = estOf(id); if (!e) return;
+  openModal(`<div class="mh"><h2>🧮 ${esc(e.number)} · ${esc(e.billTo?.name || '')}</h2>${estPill(e.status)}${e.leadId ? `<a class="muted" data-open="lead:${e.leadId}">← ${e.leadId}</a>` : ''}<button class="x" data-act="close">×</button></div>
+  <div class="mb invprevwrap">${(e.sent || []).length ? `<div class="help" style="max-width:816px;margin:0 auto 10px">✉️ Enviada por correo: <span class="notr">${esc(invSentTxt(e))}</span></div>` : ''}${e.privNotes ? `<div class="help" style="max-width:816px;margin:0 auto 10px">🔒 Nota privada: ${esc(e.privNotes)}</div>` : ''}${estDoc(e)}</div>
+  <div class="mf"><button class="btn pri" data-act="estPrint" data-id="${e.id}">🖨 Imprimir / Guardar PDF</button><button class="btn" data-act="estEdit" data-id="${e.id}">✎ Editar</button><button class="btn" data-act="estEmail" data-id="${e.id}">✉️ Enviar por correo</button>
+    ${e.status !== 'Aprobada' ? `<button class="btn good" data-act="estApprove" data-id="${e.id}">✓ Aprobada</button>` : `<button class="btn" data-act="estToInv" data-id="${e.id}">🧾 Generar factura</button>`}
+    ${e.status !== 'Rechazada' ? `<button class="btn bad" data-act="estReject" data-id="${e.id}">✕ Rechazada</button>` : ''}
+    <button class="btn" data-act="estDup" data-id="${e.id}">⧉ Duplicar</button><div class="sp"></div><button class="btn" data-act="close">Cerrar</button></div>`);
+}
+function estOpen(id) { const e = estOf(id); if (!e) return; if (e.status === 'Borrador') estModal(id); else estPreview(id); }
+function estPrint(id) {
+  const e = estOf(id); if (!e) return;
+  let pa = $('#printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
+  pa.innerHTML = estDoc(e);
+  const t0 = document.title; document.title = `${e.number} ${e.billTo?.name || ''}`.trim();
+  document.body.classList.add('print-inv');
+  const done = () => { document.body.classList.remove('print-inv'); pa.innerHTML = ''; document.title = t0; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => { window.print(); setTimeout(done, 500); }, 60);
+}
+function estMailText(e) {
+  const L = e.lang === 'es' ? 'es' : 'en', k = estCalc(e), cfg = invCfg(), co = S().company, b = e.billTo || {}, M = v => money(v, 2);
+  const contact = [fmtPhone(cfg.phone), cfg.email].filter(Boolean).join(L === 'en' ? ' or ' : ' o ');
+  const lines = L === 'en'
+    ? [`Hello ${b.name || ''},`, '', `Thank you for the opportunity to inspect your property. Please find attached estimate ${e.number} from ${co}${e.site ? ` for the work at ${e.site}` : ''}.`, '',
+      `Estimate total: ${M(k.total)}`].concat(k.dep ? [`Deposit to start the work (${num(e.depositPct)}%): ${M(k.dep)}`] : [], e.expires ? [`This estimate is valid until ${invDate('en', e.expires)}.`] : [],
+      ['', 'To approve it, please sign and return the estimate or reply to this email.'], contact ? [`If you have any questions, please contact us at ${contact}.`] : [], ['', 'Thank you,', co])
+    : [`Hola ${b.name || ''}:`, '', `Gracias por permitirnos inspeccionar su propiedad. Le adjuntamos la estimación ${e.number} de ${co}${e.site ? ` por el trabajo en ${e.site}` : ''}.`, '',
+      `Total de la estimación: ${M(k.total)}`].concat(k.dep ? [`Anticipo para iniciar el trabajo (${num(e.depositPct)}%): ${M(k.dep)}`] : [], e.expires ? [`Esta estimación es válida hasta el ${invDate('es', e.expires)}.`] : [],
+      ['', 'Para aprobarla, firme y devuelva la estimación o responda a este correo.'], contact ? [`Si tiene alguna pregunta, comuníquese con nosotros al ${contact}.`] : [], ['', 'Gracias,', co]);
+  return {subject: L === 'en' ? `Estimate ${e.number} – ${co}` : `Estimación ${e.number} – ${co}`, body: lines.join('\n')};
+}
+function estEmailModal(id) {
+  const e = estOf(id); if (!e) return;
+  const t = estMailText(e);
+  openModal(`<div class="mh"><h2>✉️ Enviar por correo · ${esc(e.number)}</h2><button class="x" data-act="close">×</button></div>
+  <div class="mb"><div class="help">Paso 1: guarde la estimación en PDF. Paso 2: abra Outlook en la web o el programa de correo; se abre con el destinatario, el asunto y el mensaje ya escritos. Paso 3: adjunte el PDF y presione Enviar.</div>
+  <form id="estMail" class="form" style="grid-template-columns:1fr 1fr">${fld('Para *', 'to', (e.billTo || {}).email || '', 'email')}${fld('Copia (CC)', 'cc', '', 'email')}
+    ${fld('Asunto', 'subject', t.subject, 'text', 'full')}${area('Mensaje', 'body', t.body)}</form>
+  ${(e.sent || []).length ? `<div class="muted" style="margin-top:8px">✉️ Ya enviada: <span class="notr">${esc(invSentTxt(e))}</span></div>` : ''}</div>
+  <div class="mf" style="flex-wrap:wrap;gap:8px"><button class="btn" data-act="estPrint" data-id="${e.id}">1 · 🖨 Guardar PDF</button><button class="btn pri" data-act="estMailGo" data-mode="web" data-id="${e.id}">2 · 🌐 Outlook web</button><button class="btn" data-act="estMailGo" data-mode="desk" data-id="${e.id}">2 · ✉️ Programa de correo</button><button class="btn" data-act="estMailGo" data-mode="copy" data-id="${e.id}">📋 Copiar mensaje</button>
+    <div class="sp"></div><button class="btn" data-act="estPreview" data-id="${e.id}">← Volver a la estimación</button></div>`, 'sm');
+}
+function estMarkSent(e, to) {
+  if (e.billTo && !e.billTo.email) e.billTo.email = to;
+  (e.sent = e.sent || []).push({at: nowIso(), to});
+  if (e.status === 'Borrador') e.status = 'Enviada';
+  const l = e.leadId && leadOf(e.leadId);
+  if (l && !l.lost && !l.jobId) {
+    const ix = s => S().stages.findIndex(x => x.id === s);
+    if (ix(l.stage) < ix('cotizacion') && ix('cotizacion') >= 0) moveLead(l.id, 'cotizacion');
+    l.value = estCalc(e).total;
+  }
+  if (e.leadId) log('lead', e.leadId, `✉️ Estimación ${e.number} enviada por correo a ${to}.`);
+}
+function estMailGo(id, mode) {
+  const e = estOf(id), d = formData($('#estMail'));
+  const ok = x => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(x);
+  const to = (d.to || '').trim(), cc = (d.cc || '').trim();
+  if (!ok(to)) { toast('Escriba un correo válido del cliente.', 'rem'); return; }
+  if (cc && !ok(cc)) { toast('El correo de copia no es válido.', 'rem'); return; }
+  const done = msg => { estMarkSent(e, to + (cc ? ', ' + cc : '')); persist(true); render(); estEmailModal(id); toast(msg, '', 10000); };
+  if (mode === 'copy') {
+    invCopyText(`Para: ${to}${cc ? `\nCC: ${cc}` : ''}\nAsunto: ${d.subject}\n\n${d.body}`).then(r => r ? done('📋 Mensaje copiado. Péguelo en un correo nuevo, adjunte el PDF y presione Enviar.') : toast('No se pudo copiar. Seleccione el mensaje y cópielo con Ctrl+C.', 'rem'));
+    return;
+  }
+  if (mode === 'web') {
+    const w = window.open(`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to)}${cc ? `&cc=${encodeURIComponent(cc)}` : ''}&subject=${encodeURIComponent(d.subject || '')}&body=${encodeURIComponent(d.body || '')}`, '_blank');
+    if (!w) { toast('El navegador bloqueó la ventana. Permita las ventanas emergentes o use «Copiar mensaje».', 'rem'); return; }
+    done('🌐 Se abrió Outlook en la web. Adjunte el PDF y presione Enviar.'); return;
+  }
+  const enc = v => encodeURIComponent(String(v || '').replace(/\r?\n/g, '\r\n'));
+  const a = document.createElement('a'); a.href = `mailto:${to}?subject=${enc(d.subject)}${cc ? `&cc=${encodeURIComponent(cc)}` : ''}&body=${enc(d.body)}`; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+  done('✉️ Se abrió su programa de correo. Adjunte el PDF de la estimación y presione Enviar.');
+}
+function estApprove(id) {
+  const e = estOf(id); if (!e) return;
+  e.status = 'Aprobada'; e.approvedAt = nowIso();
+  const l = e.leadId && leadOf(e.leadId), total = estCalc(e).total;
+  if (e.leadId) log('lead', e.leadId, `✅ Estimación ${e.number} aprobada por ${money(total, 2)}.`);
+  persist(true); render();
+  if (l && !l.lost && !l.jobId) {
+    l.value = total;
+    if (confirm(`Estimación ${e.number} aprobada.\n¿Marcar el prospecto como ganado y crear el trabajo ahora?`)) {
+      winLead(l.id);
+      setTimeout(() => { const r = $('#winForm [name=roof]'); if (r && !num(r.value)) r.value = total; }, 0);
+      return;
+    }
+  }
+  estPreview(id); toast(`✅ Estimación ${e.number} aprobada.`);
+}
+function estReject(id) {
+  const e = estOf(id); if (!e) return;
+  const why = prompt(`Motivo del rechazo de ${e.number} (opcional):`); if (why === null) return;
+  Object.assign(e, {status: 'Rechazada', rejectedAt: nowIso(), rejectReason: why || ''});
+  if (e.leadId) log('lead', e.leadId, `✕ Estimación ${e.number} rechazada${why ? ': ' + why : ''}.`);
+  persist(true); render(); estPreview(id);
+}
+function estToInvoice(id) {
+  const e = estOf(id); if (!e) return;
+  const l = e.leadId && leadOf(e.leadId), j = (e.jobId && jobOf(e.jobId)) || (l && l.jobId && jobOf(l.jobId));
+  if (!j) { toast('Primero marque el prospecto como ganado: eso crea el trabajo y luego se genera la factura.', 'rem', 8000); return; }
+  const k = estCalc(e), X = EST_TXT[e.lang === 'es' ? 'es' : 'en'];
+  const useDep = k.dep > 0 && confirm(`¿Factura del anticipo (${num(e.depositPct)}% = ${money(k.dep, 2)})?\n\nAceptar = factura del anticipo\nCancelar = factura por el total de la estimación`);
+  const inv = newInvoice(j.id); if (!inv) return;
+  inv.lang = e.lang; inv.billTo = Object.assign({}, e.billTo); inv.site = e.site || inv.site; inv.notes = e.notes || ''; inv.terms = e.terms || inv.terms; inv.payMode = 'none';
+  inv.lines = useDep ? [{desc: `${X.depLine} (${num(e.depositPct)}%) – ${X.est} ${e.number}`, qty: 1, price: k.dep}] : e.lines.map(x => Object.assign({}, x));
+  if (!useDep) { inv.taxRate = num(e.taxRate); if (k.disc) inv.lines.push({desc: X.disc, qty: 1, price: -k.disc}); }
+  e.jobId = j.id; (e.invoiceIds = e.invoiceIds || []).push(inv.id);
+  log('job', j.id, `🧾 Factura en borrador ${inv.id} generada desde la estimación ${e.number}.`);
+  persist(true); render(); invoiceModal(inv.id); toast('🧾 Factura en borrador creada desde la estimación. Revísela y emítala.');
+}
+function estDup(id) {
+  const src = estOf(id); if (!src) return;
+  const e = JSON.parse(JSON.stringify(src)), cfg = invCfg(), {number, n} = estNextNumber(); cfg.estNext = n + 1;
+  Object.assign(e, {id: nextId(estList(), 'E'), number, status: 'Borrador', date: today(), expires: addDays(today(), num(cfg.estValidDays) || 30), createdAt: nowIso(), sent: [], invoiceIds: [], approvedAt: null, rejectedAt: null, rejectReason: ''});
+  estList().push(e); persist(true); render(); estModal(e.id); toast('Copia creada como borrador.');
+}
+function estPickModal(ref) {
+  const leads = db.leads.filter(l => !l.lost).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const js = db.jobs.slice().sort((a, b) => (b.contractDate || '').localeCompare(a.contractDate || ''));
+  const nm = l => (contactOf(l.contactId) || {}).name || l.title || l.id;
+  openModal(`<div class="mh"><h2>🧮 Nueva estimación</h2><button class="x" data-act="close">×</button></div>
+  <div class="mb"><div class="help">La estimación se hace después de la inspección. Elija el prospecto (o el trabajo, si ya está ganado). Los datos del cliente se copian solos.</div>
+  <form id="estPick" class="form"><div class="fld full"><label>Prospecto o trabajo *</label><select name="ref"><option value=""></option>
+    <optgroup label="Prospectos">${leads.map(l => `<option value="lead:${l.id}" ${ref === 'lead:' + l.id ? 'selected' : ''}>${l.id} · ${esc(nm(l))} · ${esc(stageOf(l.stage).name)}</option>`).join('')}</optgroup>
+    <optgroup label="Trabajos">${js.map(j => `<option value="job:${j.id}" ${ref === 'job:' + j.id ? 'selected' : ''}>${j.id} · ${esc(j.name)}</option>`).join('')}</optgroup></select></div></form></div>
+  <div class="mf"><button class="btn pri" data-act="estCreate">Crear estimación</button><div class="sp"></div><button class="btn" data-act="close">Cancelar</button></div>`, 'sm');
+}
+function estLeadModal(lid) {
+  const l = leadOf(lid); if (!l) return;
+  const rows = estOfLead(lid).map(e => Object.assign({}, e, {k: estCalc(e)}));
+  openModal(`<div class="mh"><h2>🧮 Estimaciones · ${esc((contactOf(l.contactId) || {}).name || lid)}</h2><a class="muted" data-open="lead:${lid}">← ${lid}</a><button class="x" data-act="close">×</button></div>
+  <div class="mb">${table('lest', [{k: 'number', t: 'Estimación', f: r => `<b>${esc(r.number)}</b>${(r.sent || []).length ? ' ✉️' : ''}`}, {k: 'date', t: 'Fecha', f: r => fdate(r.date)},
+    {k: 'tot', t: 'Total', n: 1, sv: r => r.k.total, f: r => money(r.k.total, 2)}, {k: 'status', t: 'Estatus', f: r => estPill(r.status)}], rows, {click: r => 'estimate:' + r.id, empty: 'Este prospecto todavía no tiene estimaciones.'})}</div>
+  <div class="mf"><button class="btn pri" data-act="estNewFor" data-ref="lead:${lid}">＋ Nueva estimación</button><div class="sp"></div><button class="btn" data-act="close">Cerrar</button></div>`, 'sm');
+}
+function estCatalogModal(back) {
+  const cat = estCat();
+  openModal(`<div class="mh"><h2>📚 Catálogo de estimaciones</h2><button class="x" data-act="close">×</button></div>
+  <div class="mb"><div class="help">Líneas que se usan seguido (tejas, retiro, OSB por hoja, canaletas, garantía…). Se agregan con ☆ desde una estimación o aquí abajo.</div>
+  <table class="t"><thead><tr><th>Nombre</th><th class="n">Precio</th><th></th></tr></thead><tbody>${cat.map((c, i) => `<tr><td><b>${esc(c.name)}</b><div class="muted" style="font-size:12px;white-space:pre-wrap">${esc((c.desc || '').slice(0, 160))}</div></td><td class="n">${money(c.price, 2)}</td><td><button class="btn sm ghost" data-act="estCatDel" data-i="${i}" data-back="${esc(back || '')}">✕</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Todavía no hay líneas en el catálogo.</td></tr>'}</tbody></table>
+  <form id="estCatForm" class="form" style="margin-top:12px">${fld('Nombre corto *', 'name', '')}${fld('Precio ($)', 'price', '', 'number')}${area('Descripción (cada renglón es un punto)', 'desc', '')}</form></div>
+  <div class="mf"><button class="btn pri" data-act="estCatAdd" data-back="${esc(back || '')}">＋ Agregar al catálogo</button><div class="sp"></div>${back ? `<button class="btn" data-act="estEdit" data-id="${esc(back)}">← Volver a la estimación</button>` : '<button class="btn" data-act="close">Cerrar</button>'}</div>`, 'sm');
+}
+VIEWS.estimaciones = () => {
+  UI.est = UI.est || {q: '', tab: 'pend'};
+  const f = UI.est, q = f.q.toLowerCase();
+  const all = estList().map(e => Object.assign({}, e, {k: estCalc(e)}));
+  const tabs = [['pend', 'Pendientes', r => r.status === 'Borrador' || r.status === 'Enviada'], ['ok', 'Aprobadas', r => r.status === 'Aprobada'], ['no', 'Rechazadas', r => r.status === 'Rechazada'], ['all', 'Todas', () => true]];
+  const tf = (tabs.find(t => t[0] === f.tab) || tabs[0])[2];
+  const rows = all.filter(r => tf(r) && (!q || `${r.number} ${r.billTo?.name} ${r.billTo?.address} ${r.site} ${r.leadId} ${r.jobId}`.toLowerCase().includes(q)))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.number || '').localeCompare(a.number || ''));
+  const sent = all.filter(r => r.status === 'Enviada'), ok = all.filter(r => r.status === 'Aprobada'), no = all.filter(r => r.status === 'Rechazada');
+  const decided = ok.length + no.length, V = L => money(L.reduce((s, r) => s + r.k.total, 0));
+  return `<div class="kpis">${kpi('Enviadas sin respuesta', sent.length, V(sent))}${kpi('Aprobadas', ok.length, V(ok), 'good')}${kpi('Rechazadas', no.length, V(no), no.length ? 'bad' : '')}
+    ${kpi('Tasa de aprobación', decided ? pct(ok.length / decided, 0) : '—', 'de las ya decididas', 'or')}${kpi('Borradores', all.filter(r => r.status === 'Borrador').length, 'sin enviar')}</div>
+  <div class="tabs">${tabs.map(t => `<button class="${f.tab === t[0] ? 'on' : ''}" data-act="estTab" data-v="${t[0]}">${t[1]} (${all.filter(t[2]).length})</button>`).join('')}</div>
+  <div class="bar"><input type="search" placeholder="Buscar estimación, cliente o dirección…" value="${esc(f.q)}" data-in="est.q">
+    <div class="sp"></div><button class="btn" data-act="estCatalog">📚 Catálogo</button><button class="btn" data-act="xlsxOne" data-v="Estimaciones">📤 Excel</button><button class="btn pri" data-act="estNew">＋ Nueva estimación</button></div>
+  <div class="help">La estimación se prepara después de la inspección y se presenta al cliente. Al enviarla por correo, el prospecto pasa a «Cotización enviada». Si el cliente la aprueba, márquela como aprobada: el CRM le ofrece marcar el prospecto como ganado y generar la factura del anticipo.</div>
+  <div class="tw">${table('ests', [{k: 'number', t: 'Estimación', f: r => `<b>${esc(r.number)}</b>${(r.sent || []).length ? ' <span title="Enviada por correo">✉️</span>' : ''}`}, {k: 'date', t: 'Fecha', f: r => fdate(r.date)},
+    {k: 'name', t: 'Cliente', sv: r => r.billTo?.name, f: r => esc(r.billTo?.name || '')}, {k: 'site', t: 'Dirección', f: r => esc(r.site || r.billTo?.address || '')},
+    {k: 'ref', t: 'Prospecto / trabajo', sv: r => r.jobId || r.leadId, f: r => esc([r.leadId, r.jobId].filter(Boolean).join(' · '))},
+    {k: 'tot', t: 'Total', n: 1, sv: r => r.k.total, f: r => money(r.k.total, 2)}, {k: 'dep', t: 'Depósito', n: 1, sv: r => r.k.dep, f: r => r.k.dep ? money(r.k.dep, 2) : '<span class="muted">—</span>'},
+    {k: 'expires', t: 'Válida hasta', f: r => fdate(r.expires)}, {k: 'status', t: 'Estatus', f: r => estPill(r.status)}],
+    rows, {click: r => 'estimate:' + r.id, empty: 'No hay estimaciones aquí. Créelas con «＋ Nueva estimación» o desde la ficha del prospecto.'})}</div>`;
+};
+R.Estimaciones = () => estList().map(e => { const k = estCalc(e), b = e.billTo || {}; return {'Estimación': e.number, 'Estatus': e.status, 'Fecha': d2(e.date), 'Válida hasta': d2(e.expires),
+  'Prospecto': e.leadId || '', 'Trabajo': e.jobId || '', 'Cliente': b.name, 'Dirección': e.site || b.address, 'Correo': b.email, 'Teléfono': b.phone,
+  'Subtotal ($)': k.sub, 'Descuento ($)': k.disc, 'Impuesto ($)': k.tax, 'Total ($)': k.total, 'Depósito (%)': num(e.depositPct), 'Depósito ($)': k.dep,
+  'Enviada': (e.sent || []).length ? d2(e.sent[e.sent.length - 1].at) : '', 'Notas privadas': e.privNotes || ''}; });
+Object.assign(EXTRA_ACTS, {
+  estNew: () => estPickModal(''), estNewFor: el => estPickModal(el.dataset.ref || ''),
+  estCreate: () => { const d = formData($('#estPick')); if (!d.ref) { toast('Elija el prospecto o trabajo.', 'rem'); return; } const e = newEstimate(d.ref); if (e) { render(); estModal(e.id); } },
+  estLead: (el, id) => { if ($('#leadForm')) saveLead(id, false); estLeadModal(id); },
+  estTab: el => { UI.est.tab = el.dataset.v; render(); },
+  estSave: (el, id) => { const e = estOf(id); estReadForm(e); persist(true); render(); estModal(id); toast('💾 Estimación guardada.'); },
+  estPreview: (el, id) => { const e = estOf(id); if ($('#estForm')) estReadForm(e); if (!(e.billTo?.name || '').trim()) { toast('Escriba el nombre del cliente.', 'rem'); return; } persist(true); render(); estPreview(id); },
+  estEdit: (el, id) => estModal(id), estPrint: (el, id) => estPrint(id), estEmail: (el, id) => estEmailModal(id), estMailGo: (el, id) => estMailGo(id, el.dataset.mode),
+  estApprove: (el, id) => estApprove(id), estReject: (el, id) => estReject(id), estToInv: (el, id) => estToInvoice(id), estDup: (el, id) => estDup(id),
+  estDel: (el, id) => { const e = estOf(id); if (!e || !confirm(`¿Eliminar la estimación ${e.number}?`)) return; db.estimates = estList().filter(x => x.id !== id); if (e.leadId) log('lead', e.leadId, `🗑 Estimación ${e.number} eliminada.`); persist(true); closeModal(); render(); toast('Estimación eliminada.'); },
+  estAddLine: () => { const e = estCur(); estReadForm(e); e.lines.push({desc: '', qty: 1, price: 0}); estModal(e.id); const r = $$('#estLines [data-l=desc]'); if (r.length) r[r.length - 1].focus(); },
+  estDelLine: el => { const e = estCur(); estReadForm(e); e.lines.splice(+el.dataset.i, 1); if (!e.lines.length) e.lines.push({desc: '', qty: 1, price: 0}); estModal(e.id); },
+  estFromJob: () => { const e = estCur(); estReadForm(e); if (!confirm('¿Reemplazar las líneas con los montos del trabajo?')) return; e.lines = invLinesFromJob(jobOf(e.jobId) || {}, e.lang); estModal(e.id); },
+  estCatSave: el => { const e = estCur(); estReadForm(e); const l = e.lines[+el.dataset.i]; if (!l || !(l.desc || '').trim()) { toast('La línea no tiene descripción.', 'rem'); return; }
+    const name = prompt('Nombre corto para el catálogo:', l.desc.split('\n')[0].slice(0, 60)); if (!name) return;
+    estCat().push({name: name.trim(), desc: l.desc, price: num(l.price)}); persist(true); estModal(e.id); toast('☆ Línea guardada en el catálogo.'); },
+  estCatalog: () => { const e = estCur(); if (e) { estReadForm(e); persist(true); } estCatalogModal(e ? e.id : ''); },
+  estCatAdd: el => { const d = formData($('#estCatForm')); if (!d.name) { toast('Escriba el nombre.', 'rem'); return; } estCat().push({name: d.name, desc: d.desc || d.name, price: num(d.price)}); persist(true); estCatalogModal(el.dataset.back); },
+  estCatDel: el => { estCat().splice(+el.dataset.i, 1); persist(true); estCatalogModal(el.dataset.back); }
+});
+document.addEventListener('input', ev => {
+  if (!ev.target.closest || !ev.target.closest('#estLines,#estForm')) return;
+  const e = estCur(); if (!e) return;
+  estReadForm(e);
+  const tr = ev.target.closest('#estLines tbody tr'); if (tr) { const a = $('[data-amt]', tr); if (a) a.textContent = money(r2(num($('[data-l=qty]', tr).value) * num($('[data-l=price]', tr).value)), 2); }
+  const t = $('#estTot'); if (t) t.innerHTML = estTotalsHtml(e);
+});
+document.addEventListener('change', ev => {
+  if (ev.target.id === 'estCatPick') {
+    const e = estCur(), c = estCat()[+ev.target.value]; if (!e || !c) return;
+    estReadForm(e);
+    const blank = e.lines.length === 1 && !(e.lines[0].desc || '').trim() && !num(e.lines[0].price);
+    if (blank) e.lines = [];
+    e.lines.push({desc: c.desc || c.name, qty: 1, price: num(c.price)}); estModal(e.id); return;
+  }
+  if (!ev.target.closest || !ev.target.closest('#estForm')) return;
+  const e = estCur(); if (!e) return; estReadForm(e); const t = $('#estTot'); if (t) t.innerHTML = estTotalsHtml(e);
+});
+(() => {
+  const i = NAV.findIndex(n => n[0] === 'contactos');
+  NAV.splice(i + 1, 0, ['estimaciones', '🧮', 'Estimaciones']);
+  TITLES.estimaciones = 'Estimaciones';
+})();
+UI.est = {q: '', tab: 'pend'};
+
 UI.inv = {q: '', st: ''};
 function vendDupCard() {
   const L = (db.meta.vendDups || []).filter(d => leadOf(d.lead)); if (!L.length) return '';
