@@ -1692,6 +1692,12 @@ const I18N_EN = {
 "para subir fotos y documentos. La oficina los recibe en el expediente del cliente.": "to upload photos and documents. The office receives them in the customer file.",
 "por enviar": "not sent",
 "por enviar a la oficina": "not yet sent to office",
+"Recordatorio · {0}": "Reminder · {0}",
+"en {0} min": "in {0} min",
+"ahora": "now",
+"📅 Avisos en Outlook activos": "📅 Outlook reminders on",
+"Avisos en Outlook activos": "Outlook reminders on",
+"Conectar calendario de Outlook": "Connect Outlook calendar",
 "☁️ Guardado · pendiente de revisión": "☁️ Saved · pending office review",
 "🆕 sin revisar": "🆕 not reviewed",
 "☁️ guardado": "☁️ saved",
@@ -2876,13 +2882,24 @@ function checkReminders(initial) {
     const o = liveActs().filter(a => actState(a) === 'overdue').length, d = liveActs().filter(a => actState(a) === 'today').length;
     if (o || d) toast(`⏰ Tiene <b>${d}</b> actividades para hoy y <b>${o}</b> vencidas. <a href="#agenda">Ver</a>`, 'rem', 9000);
   }
-  liveActs().filter(a => !a.done && a.due === t && a.time && a.time <= hm && !a.notified).forEach(a => {
+  if (window.CLOUD) liveActs().filter(a => !a.done && a.due && a.time).forEach(a => {
+    const w = new Date(`${a.due}T${a.time}`), ms = w - now, k = `app:${a.uid}|${a.due}|${a.time}`;
+    if (isNaN(w) || ms > 30 * 60000 || ms < -15 * 60000 || !CLOUD.once(k)) return;
+    const mins = Math.round(ms / 60000), cuando = mins >= 1 ? `en ${mins} min` : 'ahora';
+    const msg = `${actType(a.type).icon} ${a.summary} — ${refLabel(a)} (${a.time})`;
+    toast(`⏰ <b>Recordatorio · ${cuando}</b><br>${esc(msg)}<br><a data-act="editAct" data-id="${a.uid}">Abrir</a>`, 'rem', 0);
+    CLOUD.alert(`⏰ ${a.summary} · ${cuando}`, msg, k);
+  });
+  else liveActs().filter(a => !a.done && a.due === t && a.time && a.time <= hm && !a.notified).forEach(a => {
     a.notified = true;
     const msg = `${actType(a.type).icon} ${a.summary} — ${refLabel(a)} (${a.time})`;
     toast(`⏰ <b>Recordatorio</b><br>${esc(msg)}<br><a data-act="editAct" data-id="${a.uid}">Abrir</a>`, 'rem', 0);
     try { if ('Notification' in window && Notification.permission === 'granted') new Notification('DCA Roofing · App del vendedor', {body: msg}); } catch (e) { /**/ }
     persist();
   });
+  if (window.CLOUD) { const from = addDays(t, -1);
+    CLOUD.calQueue(db.activities.filter(a => a.uid && a.due && a.time && a.due >= from).map(a => ({key: 'app:' + a.uid, live: !a.done && !a.cancelled, start: `${a.due}T${a.time}`,
+      title: `${actType(a.type).icon} ${a.summary} — ${refLabel(a)}`, body: a.note || ''}))); }
   renderNav();
 }
 

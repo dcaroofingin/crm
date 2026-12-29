@@ -383,7 +383,117 @@
     if (conflict) return `<br>⚠️ Cambios en otro equipo: elija versión` + who;
     if (!navigator.onLine) return `<br>📴 Sin señal${pending ? ` · ${pending} por subir` : ''}` + who;
     if (pending) return `<br>⏳ ${pending} por subir${lastErr ? ' (reintentando)' : ''}` + who;
-    return `<br>☁️ Todo en SharePoint` + who;
+    return `<br>☁️ Todo en SharePoint` + calHtml() + who;
+  }
+
+  /* ---------- avisos de actividades: sonido, vibración y notificación ---------- */
+  let AC = null;
+  const unlock = () => {
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { /**/ }
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /**/ }
+  };
+  document.addEventListener('pointerdown', unlock, {once: true, capture: true});
+  function beep() {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+      const t = AC.currentTime;
+      [0, 0.32, 0.64, 1.3, 1.62, 1.94].forEach(d => {
+        const o = AC.createOscillator(), v = AC.createGain(); o.type = 'sine'; o.frequency.value = d < 1 ? 880 : 1046;
+        v.gain.setValueAtTime(0.0001, t + d); v.gain.exponentialRampToValueAtTime(0.5, t + d + 0.02); v.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.26);
+        o.connect(v); v.connect(AC.destination); o.start(t + d); o.stop(t + d + 0.28);
+      });
+    } catch (e) { /**/ }
+  }
+  async function alertAct(title, body, tag) {
+    beep();
+    try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) { /**/ }
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const opt = {body, tag, renotify: true, requireInteraction: true, vibrate: [400, 150, 400, 150, 400], icon: 'icon-192.png', badge: 'icon-192.png', data: {url: location.href}};
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if (reg) await reg.showNotification(title, opt); else new Notification(title, opt);
+    } catch (e) { /**/ }
+  }
+  // cada aviso sale una sola vez en este equipo (cada equipo avisa por su cuenta)
+  function once(k) {
+    let m = {}; try { m = JSON.parse(localStorage.getItem('dcaAvisos') || '{}'); } catch (e) { /**/ }
+    if (m[k]) return false;
+    const old = Date.now() - 4 * 86400000; Object.keys(m).forEach(x => { if (m[x] < old) delete m[x]; });
+    m[k] = Date.now(); try { localStorage.setItem('dcaAvisos', JSON.stringify(m)); } catch (e) { /**/ }
+    return true;
+  }
+
+  /* ---------- actividades en el calendario de Outlook (recordatorio 30 min antes) ---------- */
+  const S_CAL = ['Calendars.ReadWrite'], CAL_PROP = 'String {6f1c2a3e-8b4d-4c1a-9e2f-3d5b7a9c1e04} Name dcaKey', REMIND = 30;
+  let calState = '', calBusy = false, calNext = null, calLast = '', calAt = 0;
+  const calKey = () => 'dcaCal.' + (account ? account.homeAccountId : '');
+  function calMap() { try { return JSON.parse(localStorage.getItem(calKey()) || '{}'); } catch (e) { return {}; } }
+  function calSave(m) { try { localStorage.setItem(calKey(), JSON.stringify(m)); } catch (e) { /**/ } }
+  async function calToken() {
+    try { return (await PCA.acquireTokenSilent({scopes: S_CAL, account})).accessToken; } catch (e) { calState = navigator.onLine ? 'need' : calState; return null; }
+  }
+  async function cg(method, url, body, tk) {
+    for (let i = 0; i < 3; i++) {
+      const r = await fetch(/^https:/.test(url) ? url : GRAPH + url, {method, headers: Object.assign({Authorization: 'Bearer ' + tk}, body ? {'Content-Type': 'application/json'} : {}), body: body ? JSON.stringify(body) : undefined});
+      if ((r.status === 429 || r.status === 503) && i < 2) { await new Promise(s => setTimeout(s, 1500 * (i + 1))); continue; }
+      return r;
+    }
+  }
+  async function calFind(key, tk) {
+    const f = `singleValueExtendedProperties/Any(ep: ep/id eq '${CAL_PROP}' and ep/value eq '${key.replace(/'/g, "''")}')`;
+    const r = await cg('GET', `/me/events?$filter=${encodeURIComponent(f)}&$select=id&$top=5`, null, tk);
+    if (!r.ok) return [];
+    return ((await r.json()).value || []).map(x => x.id);
+  }
+  async function calSync(items) {
+    if (!account || !navigator.onLine) return;
+    if (calBusy) { calNext = items; return; }
+    calBusy = true;
+    try {
+      const tk = await calToken(); if (!tk) return;
+      const m = calMap(), seen = new Set(), now = Date.now();
+      for (const it of items) {
+        const st = new Date(it.start); if (isNaN(st)) continue;
+        seen.add(it.key);
+        const cur = m[it.key];
+        if (!it.live) {
+          if (cur && cur.gone) continue;
+          const ids = cur && cur.id ? [cur.id] : await calFind(it.key, tk);
+          for (const id of ids) await cg('DELETE', '/me/events/' + encodeURIComponent(id), null, tk);
+          m[it.key] = {gone: true, t: st.getTime()}; continue;
+        }
+        const sig = [it.title, it.start, it.body].join('|');
+        if (cur && !cur.gone && cur.sig === sig) continue;
+        const en = new Date(st.getTime() + 30 * 60000), iso = d => d.toISOString().slice(0, 19);
+        const ev = {subject: it.title.replace(/\s*—\s*$/, ''), body: {contentType: 'text', content: (it.body ? it.body + '\n\n' : '') + 'DCA Roofing · CRM'},
+          start: {dateTime: iso(st), timeZone: 'UTC'}, end: {dateTime: iso(en), timeZone: 'UTC'}, isReminderOn: true, reminderMinutesBeforeStart: REMIND, showAs: 'busy'};
+        let id = cur && !cur.gone ? cur.id : (await calFind(it.key, tk))[0], r = null;
+        if (id) { r = await cg('PATCH', '/me/events/' + encodeURIComponent(id), ev, tk); if (r.status === 404) r = null; }
+        if (!r) { ev.singleValueExtendedProperties = [{id: CAL_PROP, value: it.key}]; r = await cg('POST', '/me/events', ev, tk); }
+        if (r.status === 401 || r.status === 403) { calState = 'need'; calSave(m); return; }
+        if (r.ok) { const j = await r.json(); m[it.key] = {id: j.id, sig, t: st.getTime()}; }
+      }
+      // actividades que ya no existen (borradas): se quitan del calendario si todavía no pasaron
+      for (const k of Object.keys(m)) {
+        if (seen.has(k)) continue;
+        const e = m[k];
+        if (!e.gone && e.id && e.t > now) await cg('DELETE', '/me/events/' + encodeURIComponent(e.id), null, tk);
+        if (e.gone || e.t > now || e.t < now - 3 * 86400000) delete m[k];
+      }
+      calSave(m); calState = 'ok';
+    } catch (e) { calState = 'err'; }
+    finally { calBusy = false; refreshUi(); if (calNext) { const n = calNext; calNext = null; calSync(n); } }
+  }
+  function calQueue(items) {
+    const sigAll = JSON.stringify(items);
+    if (sigAll === calLast && Date.now() - calAt < 10 * 60000) return;
+    calLast = sigAll; calAt = Date.now(); calSync(items);
+  }
+  function calConnect() { PCA.acquireTokenRedirect({scopes: S_CAL, account, redirectStartPage: location.href}); }
+  function calHtml() {
+    if (calState === 'ok') return '<br>📅 Avisos en Outlook activos';
+    if (calState === 'need') return '<br>📅 <a onclick="CLOUD.calConnect()" style="color:inherit;text-decoration:underline;cursor:pointer">Conectar calendario de Outlook</a>';
+    return '';
   }
   /* ---------- correo al cliente con Outlook ---------- */
   function mail(to, name) {
@@ -394,5 +504,5 @@
     if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) location.href = `mailto:${encodeURIComponent(to)}?${q}`;
     else window.open(`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to)}&${q}`, '_blank');
   }
-  window.CLOUD = {mail, boot, bootCrm, after, logout, statusHtml, flush, get pending() { return pending; }, get user() { return account ? account.username : ''; }};
+  window.CLOUD = {mail, boot, bootCrm, after, logout, statusHtml, flush, alert: alertAct, once, calQueue, calConnect, get reps() { return Object.values(C.vendors || {}).map(v => v.rep); }, get pending() { return pending; }, get user() { return account ? account.username : ''; }};
 })();

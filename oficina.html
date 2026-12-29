@@ -464,6 +464,12 @@ const I18N_EN = {
 "Mostrar líneas de firma (empresa y cliente)": "Show signature lines (company and customer)",
 "Firma por la empresa (nombre)": "Company signer (name)",
 "En la descripción, cada renglón sale como un punto aparte en la factura (Enter para un punto nuevo).": "In the description, each line shows as a separate point on the invoice (press Enter for a new point).",
+"Recordatorio · {0}": "Reminder · {0}",
+"en {0} min": "in {0} min",
+"ahora": "now",
+"📅 Avisos en Outlook activos": "📅 Outlook reminders on",
+"Avisos en Outlook activos": "Outlook reminders on",
+"Conectar calendario de Outlook": "Connect Outlook calendar",
 "Archivos": "Files",
 "Archivos en expedientes": "Files in customer files",
 "Arrastre aquí": "Drop here",
@@ -3792,13 +3798,25 @@ function checkReminders(initial) {
     const o = db.activities.filter(a => actState(a) === 'overdue').length, d = db.activities.filter(a => actState(a) === 'today').length;
     if (o || d) toast(`⏰ Tiene <b>${d}</b> actividades para hoy y <b>${o}</b> vencidas. <a href="#actividades">Ver actividades</a>`, 'rem', 9000);
   }
-  db.activities.filter(a => !a.done && a.due === t && a.time && a.time <= hm && !a.notified).forEach(a => {
+  const reps = window.CLOUD ? CLOUD.reps : [];
+  if (window.CLOUD) db.activities.filter(a => !a.done && a.due && a.time && !reps.includes(a.user)).forEach(a => {
+    const w = new Date(`${a.due}T${a.time}`), ms = w - now, k = `crm:${a.id}|${a.due}|${a.time}`;
+    if (isNaN(w) || ms > 30 * 60000 || ms < -15 * 60000 || !CLOUD.once(k)) return;
+    const mins = Math.round(ms / 60000), cuando = mins >= 1 ? `en ${mins} min` : 'ahora';
+    const msg = `${actType(a.type).icon} ${a.summary} — ${refName(a.refType, a.refId)} (${a.time})`;
+    toast(`⏰ <b>Recordatorio · ${cuando}</b><br>${esc(msg)}<br><a data-act="editAct" data-id="${a.id}">Abrir</a>`, 'rem', 0);
+    CLOUD.alert(`⏰ ${a.summary} · ${cuando}`, msg, k);
+  });
+  else db.activities.filter(a => !a.done && a.due === t && a.time && a.time <= hm && !a.notified).forEach(a => {
     a.notified = true;
     const msg = `${actType(a.type).icon} ${a.summary} — ${refName(a.refType, a.refId)} (${a.time})`;
     toast(`⏰ <b>Recordatorio</b><br>${esc(msg)}<br><a data-act="editAct" data-id="${a.id}">Abrir</a>`, 'rem', 0);
     try { if ('Notification' in window && Notification.permission === 'granted') new Notification('DCA Roofing CRM', {body: msg}); } catch (e) { /**/ }
     persist();
   });
+  if (window.CLOUD) { const from = addDays(t, -1);
+    CLOUD.calQueue(db.activities.filter(a => a.due && a.time && a.due >= from && !reps.includes(a.user)).map(a => ({key: 'crm:' + a.id, live: !a.done, start: `${a.due}T${a.time}`,
+      title: `${actType(a.type).icon} ${a.summary} — ${refName(a.refType, a.refId)}`, body: a.note || ''}))); }
   renderNav();
 }
 
