@@ -529,6 +529,7 @@ const I18N_EN = {
 "Cada renglón de la descripción sale como un punto aparte. ☆ guarda la línea en el catálogo para usarla en otras estimaciones. Al enviarla por correo, el prospecto pasa a «Cotización enviada»; al aprobarla, puede marcarlo como ganado y generar la factura del anticipo.": "Each line of the description shows as a separate point. ☆ saves the line to the catalog for other estimates. When you email it, the lead moves to “Quote sent”; when approved, you can mark it won and create the deposit invoice.",
 "Paso 1: guarde la estimación en PDF. Paso 2: abra Outlook en la web o el programa de correo; se abre con el destinatario, el asunto y el mensaje ya escritos. Paso 3: adjunte el PDF y presione Enviar.": "Step 1: save the estimate as a PDF. Step 2: open Outlook on the web or your email program; it opens with the recipient, subject and message filled in. Step 3: attach the PDF and press Send.",
 "Términos y condiciones de las estimaciones": "Estimate terms and conditions",
+"Términos y condiciones de las facturas": "Invoice terms and conditions",
 "Recordatorio · {0}": "Reminder · {0}",
 "en {0} min": "in {0} min",
 "ahora": "now",
@@ -4365,8 +4366,8 @@ function payToPct() { const f = $('#payForm'), pr = payJobPrice(), a = num(f && 
 function payPctInit() { const f = $('#payForm'); if (!f) return; f.amount.addEventListener('input', payToPct); f.jobId.addEventListener('change', () => num($('#payPct').value) ? payFromPct() : payToPct()); payToPct(); }
 const INV_DEFAULT = {prefix: 'INV-', next: 1001, dueDays: 30, taxRate: 0, lang: 'en', terms: 'By signing this document, the customer agrees to the services and conditions outlined in this document.\n\n“If payment is made through the app, a 5% fee will be added to the final total.”', signer: 'Diego Coca', estTerms: 'By signing this document, the customer agrees to the services and conditions outlined in this document.\n\n“If payment is made through the app, a 5% fee will be added to the final total.”', estPrefix: 'EST-', estNext: 1001, estValidDays: 30, estDeposit: 70,
   address: '3401 IN-61', cityStateZip: 'Petersburg, IN 47567', phone: '(812) 639-8012', email: 'office@dcaroofingin.com', website: 'dcaroofingandconstruction.com', license: '', payTo: 'DCA Roofing & Construction, LLC', footer: 'Thank you for choosing us!'};
-const invCfg = () => { const s = S(); s.invoice = Object.assign({}, INV_DEFAULT, s.invoice || {}); if (s.invoice.terms === 'Payment due upon completion of the work.') s.invoice.terms = INV_DEFAULT.terms; ['address', 'cityStateZip', 'phone', 'email', 'website', 'payTo', 'estTerms'].forEach(k => { if (!String(s.invoice[k] || '').trim()) s.invoice[k] = INV_DEFAULT[k]; }); return s.invoice; };
-const invFixTerms = inv => { if (inv && inv.status === 'Borrador' && inv.terms === 'Payment due upon completion of the work.') inv.terms = invCfg().terms; };
+const invCfg = () => { const s = S(); s.invoice = Object.assign({}, INV_DEFAULT, s.invoice || {}); if (s.invoice.terms === 'Payment due upon completion of the work.') s.invoice.terms = INV_DEFAULT.terms; if (!s.invoice.termsV2) { s.invoice.terms = INV_DEFAULT.terms; s.invoice.termsV2 = true; } ['address', 'cityStateZip', 'phone', 'email', 'website', 'payTo', 'estTerms', 'terms'].forEach(k => { if (!String(s.invoice[k] || '').trim()) s.invoice[k] = INV_DEFAULT[k]; }); return s.invoice; };
+const invFixTerms = inv => { if (inv && inv.status === 'Borrador' && (inv.terms === 'Payment due upon completion of the work.' || !String(inv.terms || '').trim())) inv.terms = invCfg().terms; };
 const invList = () => (db.invoices = db.invoices || []);
 const invOf = id => invList().find(i => i.id === id);
 const invOfJob = jid => invList().filter(i => i.jobId === jid);
@@ -4670,13 +4671,13 @@ function invCfgCard() {
     <div class="fld"><label>Idioma por defecto</label><select name="lang"><option value="en" ${c.lang !== 'es' ? 'selected' : ''}>English</option><option value="es" ${c.lang === 'es' ? 'selected' : ''}>Español</option></select></div>
     ${fld('Dirección de la empresa', 'address', c.address)}${fld('Ciudad, estado y ZIP', 'cityStateZip', c.cityStateZip)}${fld('Teléfono', 'phone', c.phone)}
     ${fld('Correo', 'email', c.email)}${fld('Sitio web', 'website', c.website)}${fld('Licencia / registro', 'license', c.license)}${fld('Cheques a nombre de', 'payTo', c.payTo)}${fld('Firma por la empresa (nombre)', 'signer', c.signer)}${fld('Prefijo de estimación', 'estPrefix', c.estPrefix)}${fld('Siguiente número de estimación', 'estNext', c.estNext, 'number')}${fld('Días de validez de la estimación', 'estValidDays', c.estValidDays, 'number')}${fld('Depósito por defecto en estimaciones (%)', 'estDeposit', c.estDeposit, 'number')}
-    ${area('Términos de pago por defecto', 'terms', c.terms, '')}${area('Términos y condiciones de las estimaciones', 'estTerms', c.estTerms, '')}${area('Nota al pie de la factura', 'footer', c.footer, '')}</form></div>`;
+    ${area('Términos y condiciones de las facturas', 'terms', c.terms, '')}${area('Términos y condiciones de las estimaciones', 'estTerms', c.estTerms, '')}${area('Nota al pie de la factura', 'footer', c.footer, '')}</form></div>`;
 }
 function invSaveCfg() {
   const f = $('#cfgInv'); if (!f) return;
   const d = formData(f), c = invCfg();
   Object.assign(c, {prefix: d.prefix || 'INV-', next: Math.max(1, Math.floor(num(d.next)) || 1), dueDays: Math.max(0, num(d.dueDays)), taxRate: num(d.taxRate) / 100, lang: d.lang === 'es' ? 'es' : 'en',
-    address: d.address || '', cityStateZip: d.cityStateZip || '', phone: d.phone || '', email: d.email || '', website: d.website || '', license: d.license || '', payTo: d.payTo || '', signer: d.signer || '', estTerms: d.estTerms || INV_DEFAULT.estTerms, estPrefix: d.estPrefix ?? 'EST-', estNext: Math.max(1, Math.floor(num(d.estNext)) || 1), estValidDays: Math.max(0, num(d.estValidDays)), estDeposit: Math.max(0, Math.min(100, num(d.estDeposit))), terms: d.terms || '', footer: d.footer || ''});
+    address: d.address || '', cityStateZip: d.cityStateZip || '', phone: d.phone || '', email: d.email || '', website: d.website || '', license: d.license || '', payTo: d.payTo || '', signer: d.signer || '', estTerms: d.estTerms || INV_DEFAULT.estTerms, estPrefix: d.estPrefix ?? 'EST-', estNext: Math.max(1, Math.floor(num(d.estNext)) || 1), estValidDays: Math.max(0, num(d.estValidDays)), estDeposit: Math.max(0, Math.min(100, num(d.estDeposit))), terms: d.terms || INV_DEFAULT.terms, termsV2: true, footer: d.footer || ''});
 }
 R.Facturas = () => invList().map(i => { const k = invCalc(i), b = i.billTo || {}; return {'Factura': i.number || '(borrador)', 'Estatus': invState(i), 'Fecha': d2(i.date), 'Vence': d2(i.due),
   'Trabajo': i.jobId, 'Cliente': b.name, 'Dirección': [b.address, b.city, b.state, b.zip].filter(Boolean).join(', '), 'Subtotal ($)': k.sub, 'Impuesto ($)': k.tax, 'Total ($)': k.total,
