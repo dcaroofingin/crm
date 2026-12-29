@@ -272,6 +272,11 @@ label.btn.disabled{opacity:.5;pointer-events:none}
 .invlines textarea{width:100%;min-height:38px;padding:6px 8px;border:1px solid #D5D9E0;border-radius:6px;background:#fff;font:inherit;line-height:1.45;resize:vertical;overflow:hidden}
 .invpt{display:flex;gap:6px}.invpt span:first-child{min-width:22px;flex:none}.invsp{height:8px}
 .invterms{margin-top:22px;font-size:13px;line-height:1.5}
+.sigimg{display:block;max-height:64px;max-width:85%;margin:0 auto 3px}.sigwhen{font-size:9.5px;color:#5B6472;margin-bottom:2px}.sigsp{height:0}
+.invsign>div{display:flex;flex-direction:column;justify-content:flex-end}
+.sigpadwrap{position:relative;border:2px dashed #B9C2D0;border-radius:10px;background:#fff;margin-top:10px}
+#sigPad{display:block;width:100%;height:190px;touch-action:none;cursor:crosshair}
+.sigline{position:absolute;left:16px;right:16px;bottom:38px;border-bottom:1px solid #9AA4B2;font-size:12px;color:#8A919C;pointer-events:none;padding-bottom:2px}
 .invsign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:60px;text-align:center;font-size:13px;break-inside:avoid;page-break-inside:avoid}
 .invsign .ln{border-top:1px solid #8A919C;margin-bottom:6px}.invsign small{display:block;color:#5B6472;font-size:11px;margin-top:2px}
 .invlines td:nth-child(2) input{width:90px;text-align:right}.invlines td:nth-child(3) input{width:130px;text-align:right}
@@ -530,6 +535,19 @@ const I18N_EN = {
 "Paso 1: guarde la estimación en PDF. Paso 2: abra Outlook en la web o el programa de correo; se abre con el destinatario, el asunto y el mensaje ya escritos. Paso 3: adjunte el PDF y presione Enviar.": "Step 1: save the estimate as a PDF. Step 2: open Outlook on the web or your email program; it opens with the recipient, subject and message filled in. Step 3: attach the PDF and press Send.",
 "Términos y condiciones de las estimaciones": "Estimate terms and conditions",
 "Términos y condiciones de las facturas": "Invoice terms and conditions",
+"Firma DCA": "DCA signature",
+"Firma del cliente": "Customer signature",
+"DCA firmó ✓": "DCA signed ✓",
+"Cliente firmó ✓": "Customer signed ✓",
+"Firma de DCA": "DCA signature",
+"↺ Borrar y firmar de nuevo": "↺ Clear and sign again",
+"Usar mi firma guardada": "Use my saved signature",
+"Nombre de quien firma por DCA *": "Name of DCA signer *",
+"Guardar como mi firma para próximas estimaciones": "Save as my signature for future estimates",
+"✓ Guardar firma": "✓ Save signature",
+"Quitar firma": "Remove signature",
+"✍️ Firma guardada.": "✍️ Signature saved.",
+"Esta estimación ya tiene firmas. Si guarda cambios, las firmas se borran y hay que firmar de nuevo.": "This estimate is already signed. If you save changes, the signatures are cleared and it must be signed again.",
 "Recordatorio · {0}": "Reminder · {0}",
 "en {0} min": "in {0} min",
 "ahora": "now",
@@ -4776,7 +4794,7 @@ function estModal(id) {
   const b = e.billTo || {}, cat = estCat();
   const langSel = `<div class="fld"><label>Idioma del documento</label><select name="lang"><option value="en" ${e.lang !== 'es' ? 'selected' : ''}>English</option><option value="es" ${e.lang === 'es' ? 'selected' : ''}>Español</option></select></div>`;
   openModal(`<div class="mh"><h2>🧮 Estimación ${esc(e.number)} · ${esc(b.name || '')}</h2>${estPill(e.status)}${e.leadId ? `<a class="muted" data-open="lead:${e.leadId}">← ${e.leadId}</a>` : ''}${e.jobId ? `<a class="muted" data-open="job:${e.jobId}">← ${e.jobId}</a>` : ''}<button class="x" data-act="close">×</button></div>
-  <div class="mb"><form id="estForm" class="form c4">
+  <div class="mb">${e.sigs && (e.sigs.co || e.sigs.cli) ? '<div class="alert red" style="margin-bottom:12px"><span>✍️</span><div class="tx">Esta estimación ya tiene firmas. Si guarda cambios, las firmas se borran y hay que firmar de nuevo.</div></div>' : ''}<form id="estForm" class="form c4">
     <div class="sec">Preparado para</div>
     ${fld('Cliente *', 'b_name', b.name)}${fld('Dirección', 'b_address', b.address)}${fld('Ciudad', 'b_city', b.city)}<div class="form" style="grid-template-columns:1fr 1fr;gap:10px">${fld('Estado', 'b_state', b.state)}${fld('ZIP', 'b_zip', b.zip)}</div>
     ${fld('Correo', 'b_email', b.email, 'email')}${fld('Teléfono', 'b_phone', b.phone, 'tel')}${fld('Dirección de la obra', 'site', e.site, 'text', 'full')}
@@ -4826,7 +4844,7 @@ function estDoc(e) {
       ${num(e.taxRate) || k.tax ? `<tr><td>${T.tax} (${(num(e.taxRate) * 100).toFixed(2).replace(/\.?0+$/, '')}%)</td><td>${M(k.tax)}</td></tr>` : ''}
       <tr class="${k.dep ? 't1' : 't2'}"><td>${T.total}</td><td>${M(k.total)}</td></tr>${k.dep ? `<tr class="t2"><td>${X.dep} (${num(e.depositPct)}%)</td><td>${M(k.dep)}</td></tr>` : ''}</table></div>
   ${e.terms ? `<div class="invterms">${esc(e.terms).replace(/\n/g, '<br>')}</div>` : ''}
-  ${e.sign !== false ? `<div class="invsign"><div><div class="ln"></div><b>${esc(cfg.signer || '')}</b><small>${esc(S().company)}</small></div><div><div class="ln"></div><b>${esc(b.name || '')}</b><small>${X.customer}</small></div></div>` : ''}
+  ${e.sign !== false ? `<div class="invsign"><div>${estSigImg(e, 'co', L)}<div class="ln"></div><b>${esc((e.sigs?.co?.name) || cfg.signer || '')}</b><small>${esc(S().company)}</small></div><div>${estSigImg(e, 'cli', L)}<div class="ln"></div><b>${esc((e.sigs?.cli?.name) || b.name || '')}</b><small>${X.customer}</small></div></div>` : ''}
   ${cfg.footer ? `<div class="invfoot">${esc(cfg.footer)}</div>` : ''}</div>`;
 }
 function estPreview(id) {
@@ -4834,6 +4852,7 @@ function estPreview(id) {
   openModal(`<div class="mh"><h2>🧮 ${esc(e.number)} · ${esc(e.billTo?.name || '')}</h2>${estPill(e.status)}${e.leadId ? `<a class="muted" data-open="lead:${e.leadId}">← ${e.leadId}</a>` : ''}<button class="x" data-act="close">×</button></div>
   <div class="mb invprevwrap">${(e.sent || []).length ? `<div class="help" style="max-width:816px;margin:0 auto 10px">✉️ Enviada por correo: <span class="notr">${esc(invSentTxt(e))}</span></div>` : ''}${e.privNotes ? `<div class="help" style="max-width:816px;margin:0 auto 10px">🔒 Nota privada: ${esc(e.privNotes)}</div>` : ''}${estDoc(e)}</div>
   <div class="mf"><button class="btn pri" data-act="estPrint" data-id="${e.id}">🖨 Imprimir / Guardar PDF</button><button class="btn" data-act="estEdit" data-id="${e.id}">✎ Editar</button><button class="btn" data-act="estEmail" data-id="${e.id}">✉️ Enviar por correo</button>
+    <button class="btn" data-act="estSign" data-who="co" data-id="${e.id}">✍️ ${e.sigs?.co ? 'DCA firmó ✓' : 'Firma DCA'}</button><button class="btn ${e.sigs?.cli ? '' : 'good'}" data-act="estSign" data-who="cli" data-id="${e.id}">✍️ ${e.sigs?.cli ? 'Cliente firmó ✓' : 'Firma del cliente'}</button>
     ${e.status !== 'Aprobada' ? `<button class="btn good" data-act="estApprove" data-id="${e.id}">✓ Aprobada</button>` : `<button class="btn" data-act="estToInv" data-id="${e.id}">🧾 Generar factura</button>`}
     ${e.status !== 'Rechazada' ? `<button class="btn bad" data-act="estReject" data-id="${e.id}">✕ Rechazada</button>` : ''}
     <button class="btn" data-act="estDup" data-id="${e.id}">⧉ Duplicar</button><div class="sp"></div><button class="btn" data-act="close">Cerrar</button></div>`);
@@ -5006,8 +5025,8 @@ Object.assign(EXTRA_ACTS, {
   estCreate: () => { const d = formData($('#estPick')); if (!d.ref) { toast('Elija el prospecto o trabajo.', 'rem'); return; } const e = newEstimate(d.ref); if (e) { render(); estModal(e.id); } },
   estLead: (el, id) => { if ($('#leadForm')) saveLead(id, false); estLeadModal(id); },
   estTab: el => { UI.est.tab = el.dataset.v; render(); },
-  estSave: (el, id) => { const e = estOf(id); estReadForm(e); persist(true); render(); estModal(id); toast('💾 Estimación guardada.'); },
-  estPreview: (el, id) => { const e = estOf(id); if ($('#estForm')) estReadForm(e); if (!(e.billTo?.name || '').trim()) { toast('Escriba el nombre del cliente.', 'rem'); return; } persist(true); render(); estPreview(id); },
+  estSave: (el, id) => { const e = estOf(id); if (!estSigGuard(e)) return; estReadForm(e); persist(true); render(); estModal(id); toast('💾 Estimación guardada.'); },
+  estPreview: (el, id) => { const e = estOf(id); if ($('#estForm')) { if (!estSigGuard(e)) return; estReadForm(e); } if (!(e.billTo?.name || '').trim()) { toast('Escriba el nombre del cliente.', 'rem'); return; } persist(true); render(); estPreview(id); },
   estEdit: (el, id) => estModal(id), estPrint: (el, id) => estPrint(id), estEmail: (el, id) => estEmailModal(id), estMailGo: (el, id) => estMailGo(id, el.dataset.mode),
   estApprove: (el, id) => estApprove(id), estReject: (el, id) => estReject(id), estToInv: (el, id) => estToInvoice(id), estDup: (el, id) => estDup(id),
   estDel: (el, id) => { const e = estOf(id); if (!e || !confirm(`¿Eliminar la estimación ${e.number}?`)) return; db.estimates = estList().filter(x => x.id !== id); if (e.leadId) log('lead', e.leadId, `🗑 Estimación ${e.number} eliminada.`); persist(true); closeModal(); render(); toast('Estimación eliminada.'); },
@@ -5045,6 +5064,92 @@ document.addEventListener('change', ev => {
   TITLES.estimaciones = 'Estimaciones';
 })();
 UI.est = {q: '', tab: 'pend'};
+
+/* ---------- firma en pantalla (Diego y cliente) ---------- */
+const estSigCore = e => ({b: e.billTo, s: e.site, l: e.lines, d: e.discount, t: e.taxRate, p: e.depositPct, n: e.notes, r: e.terms, x: e.expires});
+const estSigged = e => !!(e && e.sigs && (e.sigs.co || e.sigs.cli));
+const estSigOk = e => !estSigged(e) || !e.sigCore || JSON.stringify(estSigCore(e)) === e.sigCore;
+function estSigGuard(e) {
+  if (!estSigged(e)) return true;
+  const tmp = JSON.parse(JSON.stringify(e)); estReadForm(tmp);
+  if (!e.sigCore || JSON.stringify(estSigCore(tmp)) === e.sigCore) return true;
+  if (!confirm('Esta estimación ya está firmada. Si guarda los cambios, las firmas se borran y hay que firmar de nuevo. ¿Continuar?')) return false;
+  e.sigs = {}; e.sigCore = null; if (e.leadId) log('lead', e.leadId, `✍️ Firmas de ${e.number} borradas porque se editó la estimación.`);
+  return true;
+}
+function estSigImg(e, who, L) {
+  const g = e.sigs && e.sigs[who]; if (!g || !g.img || !estSigOk(e)) return '<div class="sigsp"></div>';
+  const when = invDate(L, (g.at || '').slice(0, 10)) + ' ' + (g.at ? new Date(g.at).toLocaleTimeString(L === 'es' ? 'es' : 'en-US', {hour: 'numeric', minute: '2-digit'}) : '');
+  return `<img class="sigimg" src="${g.img}" alt=""><div class="sigwhen">${L === 'es' ? 'Firmado electrónicamente' : 'Signed electronically'} · ${esc(when)}</div>`;
+}
+function estSignModal(id, who) {
+  const e = estOf(id); if (!e) return;
+  const cfg = invCfg(), b = e.billTo || {}, cur = e.sigs && e.sigs[who];
+  const isCo = who === 'co', name = cur ? cur.name : (isCo ? (cfg.signer || '') : (b.name || ''));
+  const k = estCalc(e);
+  openModal(`<div class="mh"><h2>✍️ ${isCo ? 'Firma de DCA' : 'Firma del cliente'} · ${esc(e.number)}</h2><button class="x" data-act="close">×</button></div>
+  <div class="mb">
+    ${isCo ? '' : `<div class="help notr" style="font-size:14px"><b>${esc(e.lang === 'es' ? 'Estimación' : 'Estimate')} ${esc(e.number)} · ${money(k.total, 2)}${k.dep ? ` · ${e.lang === 'es' ? 'Depósito' : 'Deposit'} ${money(k.dep, 2)}` : ''}</b><br>${esc(e.lang === 'es'
+      ? 'Al firmar, acepto esta estimación, sus términos y condiciones, y acepto firmar de forma electrónica. Mi firma electrónica tiene el mismo valor que mi firma a mano.'
+      : 'By signing, I accept this estimate and its terms and conditions, and I agree to sign electronically. My electronic signature has the same effect as my handwritten signature.')}</div>`}
+    <div class="sigpadwrap"><canvas id="sigPad"></canvas><div class="sigline">✕ ${isCo ? 'Firme aquí' : (e.lang === 'es' ? 'Firme aquí' : 'Sign here')}</div></div>
+    <div class="bar" style="margin-top:8px"><button class="btn sm" data-act="sigClear">↺ Borrar y firmar de nuevo</button>${isCo && cfg.signerSig ? '<button class="btn sm" data-act="sigUseSaved">Usar mi firma guardada</button>' : ''}</div>
+    <form id="sigForm" class="form" style="grid-template-columns:1fr">${fld(isCo ? 'Nombre de quien firma por DCA *' : (e.lang === 'es' ? 'Nombre completo *' : 'Full name *'), 'name', name)}
+      ${isCo ? '<div class="fld"><label class="chk"><input type="checkbox" name="keep" checked> Guardar como mi firma para próximas estimaciones</label></div>' : ''}</form>
+  </div>
+  <div class="mf"><button class="btn pri" data-act="sigSave" data-id="${e.id}" data-who="${who}">✓ ${isCo ? 'Guardar firma' : (e.lang === 'es' ? 'Firmar y aceptar' : 'Sign and accept')}</button>
+    ${cur ? `<button class="btn ghost" data-act="sigRemove" data-id="${e.id}" data-who="${who}">Quitar firma</button>` : ''}<div class="sp"></div><button class="btn" data-act="estPreview" data-id="${e.id}">Cancelar</button></div>`, 'sm');
+  setTimeout(sigPadInit, 0);
+}
+let SIG = null;
+function sigPadInit() {
+  const c = $('#sigPad'); if (!c) return;
+  const r = c.getBoundingClientRect(), dpr = Math.max(1, window.devicePixelRatio || 1);
+  c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  const x = c.getContext('2d'); x.scale(dpr, dpr); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#0B1B3A'; x.lineWidth = 2.4;
+  SIG = {c, x, drawn: false, last: null, saved: null};
+  const pt = ev => { const b = c.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
+  c.onpointerdown = ev => { ev.preventDefault(); c.setPointerCapture(ev.pointerId); SIG.last = pt(ev); x.beginPath(); x.arc(SIG.last[0], SIG.last[1], 1.1, 0, Math.PI * 2); x.fillStyle = '#0B1B3A'; x.fill(); SIG.drawn = true; SIG.saved = null; };
+  c.onpointermove = ev => { if (!SIG.last) return; ev.preventDefault(); const p = pt(ev); x.beginPath(); x.moveTo(SIG.last[0], SIG.last[1]); x.lineTo(p[0], p[1]); x.stroke(); SIG.last = p; };
+  c.onpointerup = c.onpointercancel = () => { SIG.last = null; };
+}
+function sigClear() { if (!SIG) return; SIG.x.clearRect(0, 0, SIG.c.width, SIG.c.height); SIG.drawn = false; SIG.saved = null; }
+function sigUseSaved() {
+  const src = invCfg().signerSig; if (!src || !SIG) return; sigClear();
+  const im = new Image(); im.onload = () => { const r = SIG.c.getBoundingClientRect(), sc = Math.min(r.width / im.width, r.height / im.height, 1); SIG.x.drawImage(im, (r.width - im.width * sc) / 2, (r.height - im.height * sc) / 2, im.width * sc, im.height * sc); SIG.drawn = true; SIG.saved = src; }; im.src = src;
+}
+function sigTrim() {
+  if (SIG.saved) return SIG.saved;
+  const c = SIG.c, w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return '';
+  const pad = 8; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w, x1 + pad); y1 = Math.min(h, y1 + pad);
+  const sw = x1 - x0, sh = y1 - y0, sc = Math.min(1, 480 / sw, 160 / sh), o = document.createElement('canvas');
+  o.width = Math.max(1, Math.round(sw * sc)); o.height = Math.max(1, Math.round(sh * sc));
+  o.getContext('2d').drawImage(c, x0, y0, sw, sh, 0, 0, o.width, o.height);
+  return o.toDataURL('image/png');
+}
+function sigSave(id, who) {
+  const e = estOf(id); if (!e || !SIG) return;
+  const d = formData($('#sigForm'));
+  if (!SIG.drawn) { toast(e.lang === 'es' || who === 'co' ? 'Firme en el recuadro.' : 'Please sign in the box.', 'rem'); return; }
+  if (!(d.name || '').trim()) { toast('Escriba el nombre.', 'rem'); return; }
+  const img = sigTrim(); if (!img) { toast('Firme en el recuadro.', 'rem'); return; }
+  e.sigs = e.sigs || {};
+  e.sigCore = JSON.stringify(estSigCore(e));
+  e.sigs[who] = {img, name: d.name.trim(), at: nowIso(), by: (window.CLOUD && CLOUD.user) || '', device: navigator.userAgent.slice(0, 120)};
+  if (who === 'co' && d.keep) { const c = invCfg(); c.signerSig = img; if (!c.signer) c.signer = d.name.trim(); }
+  if (e.leadId) log('lead', e.leadId, who === 'co' ? `✍️ ${d.name} firmó la estimación ${e.number} por DCA.` : `✍️ El cliente ${d.name} firmó la estimación ${e.number}.`);
+  persist(true);
+  if (who === 'cli' && e.status !== 'Aprobada') { toast('✍️ Estimación firmada por el cliente.'); estApprove(id); return; }
+  render(); estPreview(id); toast('✍️ Firma guardada.');
+}
+Object.assign(EXTRA_ACTS, {
+  estSign: (el, id) => estSignModal(id, el.dataset.who), sigClear: () => sigClear(), sigUseSaved: () => sigUseSaved(),
+  sigSave: (el, id) => sigSave(id, el.dataset.who),
+  sigRemove: (el, id) => { const e = estOf(id), who = el.dataset.who; if (!e || !confirm('¿Quitar esta firma?')) return; delete e.sigs[who]; if (e.leadId) log('lead', e.leadId, `✍️ Se quitó una firma de ${e.number}.`); persist(true); render(); estPreview(id); }
+});
 
 UI.inv = {q: '', st: ''};
 function vendDupCard() {
